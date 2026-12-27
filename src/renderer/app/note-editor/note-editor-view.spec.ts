@@ -56,10 +56,11 @@ describe('NoteEditorView', () => {
 
   beforeEach(async () => {
     addLayoutStubs();
-    // jsdom does not know that such an element can have the focus.
-    HTMLElement.prototype.focus = function (this: HTMLElement) {
+    // jsdom does not know that such an element can have the focus. Other test files may run in the same
+    // process, so the real method must come back after every test.
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
       vi.spyOn(document, 'activeElement', 'get').mockReturnValue(this);
-    };
+    });
     fakeBridge = new FakeApplicationBridge();
     TestBed.configureTestingModule({
       providers: [{ provide: APPLICATION_BRIDGE, useValue: fakeBridge.bridge }],
