@@ -3,6 +3,7 @@
 /release
 /coverage
 /test-results
+/video/output
 /.angular/cache
 
 .idea/

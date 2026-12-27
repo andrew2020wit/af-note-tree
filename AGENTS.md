@@ -52,6 +52,8 @@ Stack: Electron, TypeScript, Angular, system git.
   Electron.
 - `e2e`: end-to-end tests of the packaged application with Playwright. `application.ts` starts it
   with temporary folders and its own git configuration.
+- `video`: script that records the video guide with the packaged application, see
+  [video/scenario.md](video/scenario.md). All words of the video are in `texts.ts`, apart from the scenes.
 - `build`: sources of the icon and the icon itself, for electron-builder.
 - `.github/workflows/release.yml`: builds and publishes a release on GitHub, for Windows only.
 
@@ -66,6 +68,8 @@ Stack: Electron, TypeScript, Angular, system git.
   without packaging.
 - `npm run package`: build the Windows installer into `release/`. `npm run package:folder` makes
   only the folder with the program.
+- `npm run record:video`: record the video guide into `video/output/`, which git ignores. Needs `ffmpeg`
+  and a program made by `npm run package:folder`. Windows of the application appear meanwhile.
 - `npm run build:icon`: make `build/icon.ico` after a change of its sources.
 
 ## Releases

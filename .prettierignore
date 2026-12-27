@@ -2,6 +2,7 @@
 /release
 /coverage
 /test-results
+/video/output
 /.angular
 package-lock.json
 *.md
