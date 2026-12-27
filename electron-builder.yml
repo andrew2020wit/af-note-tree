@@ -21,6 +21,8 @@ win:
   # Made from build/icon.svg and build/icon-small.svg by `npm run build:icon`.
   icon: build/icon.ico
 nsis:
+  # Without spaces, because GitHub replaces them in the names of release files.
+  artifactName: AF-Note-Tree-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

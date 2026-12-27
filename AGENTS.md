@@ -53,6 +53,7 @@ Stack: Electron, TypeScript, Angular, system git.
 - `e2e`: end-to-end tests of the packaged application with Playwright. `application.ts` starts it
   with temporary folders and its own git configuration.
 - `build`: sources of the icon and the icon itself, for electron-builder.
+- `.github/workflows/release.yml`: builds and publishes a release on GitHub, for Windows only.
 
 ## Commands
 
@@ -66,6 +67,13 @@ Stack: Electron, TypeScript, Angular, system git.
 - `npm run package`: build the Windows installer into `release/`. `npm run package:folder` makes
   only the folder with the program.
 - `npm run build:icon`: make `build/icon.ico` after a change of its sources.
+
+## Releases
+
+A pushed tag `v<version>` starts the workflow `release.yml`. It runs all checks and end-to-end tests,
+builds the installer and publishes a GitHub release with it. The tag must match the version in
+`package.json`. A manual run builds the installer without a release, to test the workflow. Push a tag
+only when the project owner asks for a release.
 
 ## Working rules
 

@@ -1,0 +1,68 @@
+name: Release
+
+# A tag such as v1.4.1 builds the installer and publishes a release with it.
+# A manual run only builds it: the installer is in the artifacts of the run.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check that the tag matches the version in package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          version="v$(node --print "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but package.json has $version"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run package
+
+      # Tests the program that has just been put into the installer.
+      - name: End-to-end tests
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: release/*.exe
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build-windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+          path: installers
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" installers/*.exe --verify-tag --generate-notes

@@ -18,8 +18,9 @@ There are no headings as a separate element: a parent node serves as a heading.
 
 ## Installation
 
-Run the file “AF Note Tree Setup 1.4.1.exe” and choose a folder for the program. The installer is
-not signed, so Windows may warn you about an unknown publisher.
+Download the file “AF-Note-Tree-Setup-1.4.1.exe” from the [releases page](https://github.com/andrew2020wit/af-note-tree/releases),
+run it and choose a folder for the program. The installer is not signed, so Windows may warn you about
+an unknown publisher.
 
 The history of changes needs [git](https://git-scm.com). Your name and email must be set in it. If
 they are not, the application will show you the commands when you do a full save.
