@@ -22,7 +22,10 @@ async function choosePicture(
   const picturePath = path.join(folders.rootPath, name);
   await fs.writeFile(picturePath, content);
   await application.answerOpenDialog(picturePath);
-  await application.page.getByRole('button', { name: /^Picture: / }).click();
+  const button = application.page.getByRole('button', { name: /^Picture: / });
+  // The picture is shown before the settings are on disk. Until then the button ignores clicks.
+  await expect(button).toHaveAttribute('aria-busy', 'false');
+  await button.click();
 }
 
 function listCopies({ userDataPath }: TestFolders): Promise<string[]> {
