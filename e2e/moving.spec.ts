@@ -109,13 +109,16 @@ test('the note scrolls while something is dragged to its edge', async ({ startWi
   const start = await findPoint(application, 0, 2);
   const { height } = await page.evaluate(() => ({ height: window.innerHeight }));
   await drag(page, start, { x: start.x, y: height - 3 });
+  // Every frame scrolls by a few pixels, so a slow computer needs more time than usual.
   await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const { scrollTop, clientHeight, scrollHeight } = document.querySelector('.scroll-area')!;
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const { scrollTop, clientHeight, scrollHeight } = document.querySelector('.scroll-area')!;
 
-        return scrollTop + clientHeight >= scrollHeight - 1;
-      }),
+          return scrollTop + clientHeight >= scrollHeight - 1;
+        }),
+      { timeout: 20_000 },
     )
     .toBe(true);
   await page.mouse.up();
