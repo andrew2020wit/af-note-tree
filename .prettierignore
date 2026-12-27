@@ -4,5 +4,6 @@
 /test-results
 /video/output
 /.angular
+/.claude/worktrees
 package-lock.json
 *.md

@@ -4,7 +4,15 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import typescript from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist/', 'release/', 'coverage/', 'test-results/', 'video/output/', '.angular/']),
+  globalIgnores([
+    'dist/',
+    'release/',
+    'coverage/',
+    'test-results/',
+    'video/output/',
+    '.angular/',
+    '.claude/worktrees/',
+  ]),
   {
     files: ['**/*.js', '**/*.ts'],
     extends: [eslint.configs.recommended],
