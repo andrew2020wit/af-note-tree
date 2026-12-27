@@ -1,0 +1,51 @@
+:host {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 124px;
+  height: 30px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+:host(:focus-within) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+input {
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+
+input[type='color'] {
+  flex: none;
+  width: 30px;
+  height: 100%;
+  padding: 5px;
+}
+
+/* Both parts have the same frame, so the swatch shows by itself that it has the focus. */
+input[type='color']:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -4px;
+}
+
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type='color']::-webkit-color-swatch {
+  border: 1px solid var(--color-control-border);
+  border-radius: 3px;
+}
+
+input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding-left: 3px;
+  font-variant-numeric: tabular-nums;
+}

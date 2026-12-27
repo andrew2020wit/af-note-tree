@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 124px;
+  height: 30px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+}
+
+:host(:focus-within) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+.icon-button {
+  height: 100%;
+}
+
+.icon-button app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  appearance: textfield;
+  background: transparent;
+  text-align: end;
+}
+
+input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.unit {
+  flex: 1;
+  padding-left: 3px;
+  color: var(--color-text-secondary);
+}

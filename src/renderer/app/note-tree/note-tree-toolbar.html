@@ -1,0 +1,125 @@
+<div class="toolbar" role="toolbar" aria-label="Actions">
+  <div class="line">
+    <button
+      type="button"
+      class="icon-button save"
+      title="Save everything (Ctrl+S)"
+      [attr.aria-label]="
+        hasUnsavedChanges() ? 'Save everything, there are unsaved changes' : 'Save everything'
+      "
+      [attr.aria-busy]="isSaving()"
+      [class.unsaved]="hasUnsavedChanges()"
+      (click)="save()"
+    >
+      <app-icon name="save" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="Undo (Ctrl+Z)"
+      aria-label="Undo"
+      [disabled]="!canUndo()"
+      (click)="undo()"
+    >
+      <app-icon name="undo" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="Redo (Ctrl+Y)"
+      aria-label="Redo"
+      [disabled]="!canRedo()"
+      (click)="redo()"
+    >
+      <app-icon name="redo" />
+    </button>
+
+    <span class="divider"></span>
+
+    <button
+      type="button"
+      class="icon-button"
+      title="Search in all notes (Ctrl+F)"
+      aria-label="Search in all notes"
+      (click)="openSearch()"
+    >
+      <app-icon name="search" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="Focus mode: show only nodes around the active one (F8)"
+      aria-label="Focus mode"
+      [attr.aria-pressed]="isFocusModeOn()"
+      (click)="toggleFocusMode()"
+    >
+      <app-icon name="focusMode" />
+    </button>
+
+    <span class="space"></span>
+
+    <button
+      type="button"
+      class="icon-button"
+      title="Settings (Ctrl+,)"
+      aria-label="Settings"
+      (click)="settingsOpened.emit()"
+    >
+      <app-icon name="settings" />
+    </button>
+  </div>
+
+  <div class="line library">
+    <p class="library-name" [title]="libraryPath()">{{ libraryName() }}</p>
+
+    <button
+      type="button"
+      class="icon-button"
+      title="New book"
+      aria-label="New book"
+      (click)="createBook()"
+    >
+      <app-icon name="newBook" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="New note (Ctrl+N)"
+      aria-label="New note"
+      [disabled]="!canChangeSelection()"
+      (click)="createNote(false)"
+    >
+      <app-icon name="newNote" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="New nested note (Ctrl+Shift+N)"
+      aria-label="New nested note"
+      [disabled]="!canChangeSelection() || !isNoteSelected()"
+      (click)="createNote(true)"
+    >
+      <app-icon name="newNestedNote" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="Rename (F2)"
+      aria-label="Rename"
+      [disabled]="!canChangeSelection()"
+      (click)="rename()"
+    >
+      <app-icon name="rename" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      title="Delete (Del)"
+      aria-label="Delete"
+      [disabled]="!canChangeSelection()"
+      (click)="delete()"
+    >
+      <app-icon name="delete" />
+    </button>
+  </div>
+</div>

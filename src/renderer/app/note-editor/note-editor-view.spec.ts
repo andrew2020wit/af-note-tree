@@ -1,0 +1,416 @@
+import { ApplicationRef } from '@angular/core';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+
+import type { TextSelection } from '../../../core';
+import { describeState } from '../../../core/testing/editor-notation';
+import { APPLICATION_BRIDGE } from '../application-bridge.token';
+import { FakeApplicationBridge } from '../testing/fake-application-bridge';
+import { SettingsState } from '../settings/settings-state';
+import { addLayoutStubs } from '../testing/layout-stubs';
+import { NoteEditorView } from './note-editor-view';
+import { OpenNote } from './open-note';
+
+describe('NoteEditorView', () => {
+  let fixture: ComponentFixture<NoteEditorView>;
+  let note: OpenNote;
+  let fakeBridge: FakeApplicationBridge;
+
+  function getElement(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function getActiveElement(): HTMLElement {
+    const activeElement = getElement().querySelector<HTMLElement>('[contenteditable]');
+
+    if (!activeElement) {
+      throw new Error('There is no active node on the page');
+    }
+
+    return activeElement;
+  }
+
+  function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    getActiveElement().dispatchEvent(event);
+
+    return event;
+  }
+
+  /** What the browser does when the user types at the end of the text. */
+  function type(text: string, eventName = 'input'): void {
+    const activeElement = getActiveElement();
+    activeElement.textContent += text;
+    document.getSelection()?.selectAllChildren(activeElement);
+    document.getSelection()?.collapseToEnd();
+    activeElement.dispatchEvent(new Event(eventName, { bubbles: true }));
+  }
+
+  function getPageLines(): string[] {
+    return [...getElement().querySelectorAll('.text')].map((element) => element.textContent);
+  }
+
+  beforeEach(async () => {
+    addLayoutStubs();
+    // jsdom does not know that such an element can have the focus.
+    HTMLElement.prototype.focus = function (this: HTMLElement) {
+      vi.spyOn(document, 'activeElement', 'get').mockReturnValue(this);
+    };
+    fakeBridge = new FakeApplicationBridge();
+    TestBed.configureTestingModule({
+      providers: [{ provide: APPLICATION_BRIDGE, useValue: fakeBridge.bridge }],
+    });
+    note = new OpenNote({ bookId: 'work', noteId: 'note' }, 'A\n\tB\nC', 1);
+    fixture = TestBed.createComponent(NoteEditorView);
+    fixture.componentRef.setInput('note', note);
+    fixture.componentRef.setInput('name', 'Name');
+    TestBed.inject(ApplicationRef).attachView(fixture.componentRef.hostView);
+    await fixture.whenStable();
+    fixture.componentInstance.focus();
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lets the user edit only the active node', () => {
+    expect(getPageLines()).toEqual(['A', 'B', 'C']);
+    expect(getElement().querySelectorAll('[contenteditable]')).toHaveLength(1);
+    expect(getActiveElement().textContent).toBe('B');
+    expect(getElement().querySelectorAll('.parent')).toHaveLength(1);
+  });
+
+  it('takes typed text from the page', () => {
+    type('!');
+
+    expect(describeState(note.state())).toEqual(['A', '\tB!|', 'C']);
+  });
+
+  it('draws the result of a command before the next key', () => {
+    expect(press('Enter').defaultPrevented).toBe(true);
+    expect(getPageLines()).toEqual(['A', 'B', '', 'C']);
+
+    type('x');
+    press('Tab');
+    expect(describeState(note.state())).toEqual(['A', '\tB', '\t\tx|', 'C']);
+  });
+
+  it('leaves keys inside the text to the browser', () => {
+    note.execute((state) => ({ ...state, selection: cursorAt(0) }));
+    TestBed.tick();
+    fixture.componentInstance.focus();
+
+    expect(press('Delete').defaultPrevented).toBe(false);
+    expect(press('ArrowRight').defaultPrevented).toBe(false);
+    expect(press('Backspace').defaultPrevented).toBe(true);
+    expect(describeState(note.state())).toEqual(['A|B', 'C']);
+  });
+
+  it('undoes and redoes with keys', () => {
+    type('!');
+    press('z', { ctrlKey: true });
+    expect(getPageLines()).toEqual(['A', 'B', 'C']);
+
+    press('z', { ctrlKey: true, shiftKey: true });
+    expect(getPageLines()).toEqual(['A', 'B!', 'C']);
+  });
+
+  it('waits for the end of the input method', () => {
+    getActiveElement().dispatchEvent(new Event('compositionstart', { bubbles: true }));
+    type('に');
+    expect(press('Enter').defaultPrevented).toBe(false);
+    expect(describeState(note.state())).toEqual(['A', '\tB|', 'C']);
+
+    type('ほ', 'compositionend');
+    expect(describeState(note.state())).toEqual(['A', '\tBにほ|', 'C']);
+  });
+
+  it('never puts unfinished text into another node', () => {
+    getActiveElement().dispatchEvent(new Event('compositionstart', { bubbles: true }));
+    note.execute((state) => ({ ...state, activeNodeIndex: 2, selection: cursorAt(1) }));
+    TestBed.tick();
+    type('に', 'compositionend');
+
+    expect(note.text()).toBe('A\n\tB\nC\n');
+  });
+
+  it('draws a change from outside before the user types', () => {
+    note.execute((state) => ({ ...state, activeNodeIndex: 2, selection: cursorAt(1) }));
+    press('ArrowRight');
+    type('!');
+
+    expect(describeState(note.state())).toEqual(['A', '\tB', 'C!|']);
+  });
+
+  it('allows the browser to change only the text', () => {
+    const allowedTypes = ['insertText', 'insertCompositionText', 'deleteWordBackward'];
+    const forbiddenTypes = ['insertParagraph', 'insertLineBreak', 'insertFromDrop', 'formatBold'];
+
+    for (const inputType of [...allowedTypes, ...forbiddenTypes]) {
+      const event = new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true });
+      getActiveElement().dispatchEvent(event);
+
+      expect(event.defaultPrevented, inputType).toBe(forbiddenTypes.includes(inputType));
+    }
+  });
+
+  it('selects whole nodes and works with all of them', () => {
+    press('ArrowDown', { shiftKey: true });
+    expect(getElement().querySelectorAll('.selected')).toHaveLength(2);
+    expect(document.activeElement?.classList).toContain('nodes');
+
+    press('Delete');
+    expect(describeState(note.state())).toEqual(['A|']);
+  });
+
+  it('selects the text first, then the whole note', () => {
+    press('a', { ctrlKey: true });
+    expect(describeState(note.state())).toEqual(['A', '\t|B|', 'C']);
+
+    press('a', { ctrlKey: true });
+    expect(describeState(note.state())).toEqual(['>A', '\t>B', '>C']);
+
+    press('Escape');
+    expect(describeState(note.state())).toEqual(['A|', '\tB', 'C']);
+  });
+
+  describe('in focus mode', () => {
+    function getVisibleLines(): string[] {
+      return [...getElement().querySelectorAll('.node:not([hidden]) .text')].map(
+        (element) => element.textContent,
+      );
+    }
+
+    async function open(text: string, activeNodeIndex: number): Promise<void> {
+      note = new OpenNote({ bookId: 'work', noteId: 'other' }, text, activeNodeIndex);
+      fixture.componentRef.setInput('note', note);
+      await fixture.whenStable();
+      fixture.componentInstance.focus();
+    }
+
+    beforeEach(async () => {
+      await TestBed.inject(SettingsState).change({ isFocusModeEnabled: true });
+      await open('A\n\tA1\n\t\tA1a\n\tA2\nB\n\tB1\nC', 0);
+    });
+
+    it('shows only nodes around the active one', async () => {
+      expect(getVisibleLines()).toEqual(['A', 'A1', 'A2', 'B', 'C']);
+      expect(
+        [...getElement().querySelectorAll('.collapsed')].map((element) => element.textContent),
+      ).toEqual(['A1', 'B']);
+
+      await TestBed.inject(SettingsState).toggleFocusMode();
+      TestBed.tick();
+      expect(getVisibleLines()).toHaveLength(7);
+      expect(getElement().querySelector('.collapsed')).toBeNull();
+    });
+
+    it('moves by visible nodes', () => {
+      press('Home');
+      press('ArrowRight', { altKey: true });
+      expect(getVisibleLines()).toEqual(['A', 'A1', 'A1a', 'A2', 'B', 'C']);
+
+      press('ArrowDown', { altKey: true });
+      press('ArrowDown');
+      expect(getActiveElement().textContent).toBe('B');
+      expect(getVisibleLines()).toEqual(['A', 'B', 'B1', 'C']);
+
+      press('ArrowUp');
+      expect(getActiveElement().textContent).toBe('A');
+    });
+
+    it('shows a hidden node when it becomes active', () => {
+      note.execute((state) => ({ ...state, activeNodeIndex: 5, selection: cursorAt(0) }));
+      TestBed.tick();
+
+      expect(getVisibleLines()).toEqual(['A', 'B', 'B1', 'C']);
+    });
+
+    it('selects hidden nodes together with their parents', async () => {
+      await open('A\nB\n\tB1', 0);
+      press('ArrowDown', { shiftKey: true });
+      expect(getElement().querySelectorAll('.selected')).toHaveLength(3);
+
+      press('ArrowUp', { shiftKey: true });
+      expect(getElement().querySelectorAll('.selected')).toHaveLength(1);
+
+      press('a', { ctrlKey: true });
+      press('ArrowDown');
+      expect(getActiveElement().textContent).toBe('B');
+    });
+
+    it('shows everything that a command and undo bring', () => {
+      press('Enter');
+      type('New');
+      expect(getVisibleLines()).toEqual(['A', 'New', 'B', 'C']);
+
+      press('z', { ctrlKey: true });
+      press('z', { ctrlKey: true });
+      expect(getVisibleLines()).toEqual(['A', 'A1', 'A2', 'B', 'C']);
+    });
+  });
+
+  it('keeps the cursor of a note that takes the place of the focused one', async () => {
+    getActiveElement().dispatchEvent(new Event('focusin', { bubbles: true }));
+    note = new OpenNote({ bookId: 'work', noteId: 'other' }, 'Other', 0);
+    fixture.componentRef.setInput('note', note);
+    await fixture.whenStable();
+    document.dispatchEvent(new Event('selectionchange'));
+
+    expect(describeState(note.state())).toEqual(['Other|']);
+  });
+
+  describe('marker of the keyboard language', () => {
+    function getMarker(): string | null {
+      const marker = getElement().querySelector<HTMLElement>('.language-marker');
+
+      return marker === null || marker.hidden ? null : marker.textContent;
+    }
+
+    function wait(milliseconds: number): void {
+      vi.advanceTimersByTime(milliseconds);
+      TestBed.tick();
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      getActiveElement().dispatchEvent(new Event('focusin', { bubbles: true }));
+      fakeBridge.switchKeyboard('uk');
+      TestBed.tick();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('disappears while the user types and returns after the chosen time', async () => {
+      expect(getMarker()).toBe('uk');
+
+      type('!');
+      expect(getMarker()).toBeNull();
+      wait(2500);
+      type('!');
+      wait(2900);
+      expect(getMarker()).toBeNull();
+      wait(200);
+      expect(getMarker()).toBe('uk');
+
+      await TestBed.inject(SettingsState).change({ languageMarkerSeconds: 10 });
+      type('!');
+      wait(9900);
+      expect(getMarker()).toBeNull();
+      wait(200);
+      expect(getMarker()).toBe('uk');
+    });
+
+    it('stays until the text changes', () => {
+      wait(100_000);
+      expect(getMarker()).toBe('uk');
+
+      press('Home');
+      press('ArrowUp');
+      expect(getMarker()).toBe('uk');
+
+      press('Enter');
+      expect(getMarker()).toBeNull();
+    });
+
+    it('does not wait longer when the cursor moves', () => {
+      type('!');
+      wait(2000);
+      press('Home');
+      wait(900);
+      expect(getMarker()).toBeNull();
+      wait(200);
+      expect(getMarker()).toBe('uk');
+    });
+
+    it('shows another language at once', () => {
+      type('!');
+      fakeBridge.switchKeyboard('en');
+      TestBed.tick();
+      expect(getMarker()).toBe('en');
+
+      type('?');
+      expect(getMarker()).toBeNull();
+    });
+
+    it('does not take another layout of the same language for a switch', () => {
+      type('!');
+      fakeBridge.switchKeyboard('uk');
+      TestBed.tick();
+      expect(getMarker()).toBeNull();
+    });
+
+    it('is hidden during unfinished text of an input method', () => {
+      getActiveElement().dispatchEvent(new Event('compositionstart', { bubbles: true }));
+      type('に');
+      TestBed.tick();
+      expect(getMarker()).toBeNull();
+
+      type('ほ', 'compositionend');
+      expect(getMarker()).toBeNull();
+      wait(3100);
+      expect(getMarker()).toBe('uk');
+    });
+
+    it('is hidden with a selection', () => {
+      press('a', { ctrlKey: true });
+      expect(getMarker()).toBeNull();
+
+      press('a', { ctrlKey: true });
+      expect(getMarker()).toBeNull();
+    });
+
+    it('is hidden without the focus and when the layout is not known', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      getActiveElement().dispatchEvent(new Event('focusout', { bubbles: true }));
+      await Promise.resolve();
+      TestBed.tick();
+      expect(getMarker()).toBeNull();
+
+      getActiveElement().dispatchEvent(new Event('focusin', { bubbles: true }));
+      TestBed.tick();
+      expect(getMarker()).toBe('uk');
+
+      fakeBridge.switchKeyboard(null);
+      TestBed.tick();
+      expect(getMarker()).toBeNull();
+    });
+
+    it('does not take another note for typing', () => {
+      const showOtherNote = (noteId: string): void => {
+        fixture.componentRef.setInput('note', new OpenNote({ bookId: 'work', noteId }, 'Other', 0));
+        TestBed.tick();
+      };
+      showOtherNote('second');
+      expect(getMarker()).toBe('uk');
+
+      type('!');
+      showOtherNote('third');
+      expect(getMarker()).toBeNull();
+      wait(3100);
+      expect(getMarker()).toBe('uk');
+    });
+
+    it('can be switched off', async () => {
+      await TestBed.inject(SettingsState).change({ isLanguageMarkerEnabled: false });
+      TestBed.tick();
+      expect(getMarker()).toBeNull();
+    });
+  });
+
+  it('shows another note', async () => {
+    fixture.componentRef.setInput(
+      'note',
+      new OpenNote({ bookId: 'work', noteId: 'other' }, 'Other', 0),
+    );
+    await fixture.whenStable();
+
+    expect(getPageLines()).toEqual(['Other']);
+  });
+});
+
+function cursorAt(offset: number): TextSelection {
+  return { kind: 'text', anchorOffset: offset, focusOffset: offset };
+}

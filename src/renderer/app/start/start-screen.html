@@ -1,0 +1,87 @@
+<main>
+  @let state = openingState();
+
+  @switch (state.status) {
+    @case ('opening') {
+      <p class="opening" role="status">Opening the library…</p>
+    }
+    @case ('folderNotChosen') {
+      <!-- Nodes of a note with their lines. -->
+      <svg class="sign" viewBox="0 0 56 56" aria-hidden="true">
+        <path d="M8 16v32M24 32v16" stroke-width="1.5" fill="none" />
+        <circle cx="8" cy="8" r="4" stroke="none" />
+        <circle cx="24" cy="24" r="4" stroke="none" />
+        <path
+          d="M20 8h28M36 24h16M36 40h12"
+          stroke-width="4"
+          stroke-linecap="round"
+          fill="none"
+          opacity="0.35"
+        />
+      </svg>
+      <h1>Welcome to AF Note Tree</h1>
+      <p>
+        Choose a folder for your library. It will hold all your books and notes as plain text files.
+        An empty folder is best for a new library.
+      </p>
+      <div class="buttons">
+        <button type="button" class="button button-primary" (click)="chooseFolder()">
+          Choose a folder…
+        </button>
+      </div>
+    }
+    @case ('confirmationRequired') {
+      <h1>This folder has other files</h1>
+      <p class="path"><app-icon name="folder" /><app-folder-path [path]="state.folderPath" /></p>
+      <p>
+        There are no books in this folder, but it is not empty. If you use it as a library, a full
+        save will add all its files to the git history.
+      </p>
+      <div class="buttons">
+        <button type="button" class="button button-primary" (click)="chooseFolder()">
+          Choose another folder…
+        </button>
+        <button type="button" class="button" (click)="openFolder(state.folderPath, true)">
+          Use this folder anyway
+        </button>
+      </div>
+    }
+    @case ('folderMissing') {
+      <h1>The library folder was not found</h1>
+      <p class="path"><app-icon name="folder" /><app-folder-path [path]="state.folderPath" /></p>
+      <p>
+        It may have been moved, renamed or deleted, or its drive is not connected. Nothing has been
+        changed.
+      </p>
+      <div class="buttons">
+        <button
+          type="button"
+          class="button button-primary"
+          (click)="openFolder(state.folderPath, false)"
+        >
+          Try again
+        </button>
+        <button type="button" class="button" (click)="chooseFolder()">
+          Choose another folder…
+        </button>
+      </div>
+    }
+    @case ('failed') {
+      <h1>The library could not be opened</h1>
+      <p class="path"><app-icon name="folder" /><app-folder-path [path]="state.folderPath" /></p>
+      <p class="details">{{ state.details }}</p>
+      <div class="buttons">
+        <button
+          type="button"
+          class="button button-primary"
+          (click)="openFolder(state.folderPath, false)"
+        >
+          Try again
+        </button>
+        <button type="button" class="button" (click)="chooseFolder()">
+          Choose another folder…
+        </button>
+      </div>
+    }
+  }
+</main>

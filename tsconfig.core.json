@@ -1,0 +1,10 @@
+{
+  // No DOM and no Node.js types: the core must not depend on its environment.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023"]
+  },
+  "include": ["src/core/**/*.ts"],
+  "exclude": ["src/core/**/*.spec.ts"]
+}

@@ -1,0 +1,248 @@
+/*
+ * `light-dark()` follows `color-scheme` of the element where a color is used. The note sets its
+ * own scheme when its background needs it, see `note-view`. Contrast of these colors is checked in
+ * `src/shared/note-colors.spec.ts`.
+ */
+:root {
+  --color-background: light-dark(#ffffff, #1b1e1f);
+  --color-panel: light-dark(#f3f5f5, #151819);
+  --color-raised: light-dark(#ffffff, #242a2b);
+  --color-text: light-dark(#1c2324, #dfe5e5);
+  --color-text-secondary: light-dark(#556163, #9ba7a8);
+  --color-border: light-dark(#dde2e2, #2e3536);
+  /* Edges of fields and other controls that would not be visible otherwise. */
+  --color-control-border: light-dark(#7e898a, #728081);
+  --color-scroll-thumb: light-dark(rgb(20 45 48 / 20%), rgb(215 240 243 / 20%));
+  --color-hover: light-dark(rgb(20 45 48 / 7%), rgb(215 240 243 / 8%));
+  --color-pressed: light-dark(rgb(20 45 48 / 13%), rgb(215 240 243 / 14%));
+  --color-selection: light-dark(rgb(12 125 140 / 20%), rgb(95 185 200 / 28%));
+  --color-selection-inactive: light-dark(rgb(20 45 48 / 10%), rgb(215 240 243 / 12%));
+  --color-match: light-dark(#ffdf80, #6a5213);
+  --color-accent: light-dark(#0c6470, #74c2cd);
+  --color-accent-fill: light-dark(#0c6470, #22737e);
+  --color-accent-fill-hover: light-dark(#094e58, #1b616b);
+  --color-on-accent: #ffffff;
+  --color-danger: light-dark(#b3261e, #f2978f);
+  --color-danger-fill: light-dark(#b3261e, #b8392f);
+  --color-danger-fill-hover: light-dark(#931d17, #a02e25);
+  --color-on-danger: #ffffff;
+  --color-warning: light-dark(#7f4d00, #e2b25f);
+  --color-backdrop: light-dark(rgb(24 34 36 / 26%), rgb(0 0 0 / 42%));
+  --shadow-raised:
+    0 10px 32px light-dark(rgb(20 40 44 / 18%), rgb(0 0 0 / 50%)),
+    0 1px 3px light-dark(rgb(20 40 44 / 12%), rgb(0 0 0 / 40%));
+  --radius: 5px;
+  --scroll-bar-width: 12px;
+  --font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* Narrow and without arrows. The empty border keeps the thumb off the edge of the window. */
+::-webkit-scrollbar {
+  width: var(--scroll-bar-width);
+  height: var(--scroll-bar-width);
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--color-scroll-thumb) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--color-control-border);
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  caret-color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.button {
+  min-height: 32px;
+  padding: 5px 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: transparent;
+  transition: background 0.1s;
+}
+
+.button:hover:enabled {
+  background: var(--color-hover);
+}
+
+.button:active:enabled {
+  background: var(--color-pressed);
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+.button-primary,
+.button-primary:active:enabled {
+  border-color: transparent;
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+}
+
+.button-primary:hover:enabled {
+  background: var(--color-accent-fill-hover);
+}
+
+.button-danger,
+.button-danger:active:enabled {
+  border-color: transparent;
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
+}
+
+.button-danger:hover:enabled {
+  background: var(--color-danger-fill-hover);
+}
+
+/*
+ * What the text of a note lies on: the color and the picture from the settings. The picture starts
+ * at the top of the note and is scrolled together with the text, see `ScrollPosition`.
+ */
+.note-surface {
+  background-color: var(--note-background);
+  /* May have several layers, which the short form does not allow together with a color. */
+  background-image: var(--note-picture, none);
+  background-attachment: local;
+}
+
+@media (forced-colors: active) {
+  .note-surface {
+    background-image: none;
+  }
+}
+
+/* A square button with an icon. */
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-secondary);
+  transition:
+    background 0.1s,
+    color 0.1s;
+}
+
+.icon-button:hover:enabled {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.icon-button:active:enabled {
+  background: var(--color-pressed);
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+}
+
+dialog {
+  width: min(440px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 22px 24px 20px;
+  overflow: hidden auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised);
+}
+
+dialog[open] {
+  animation: open-dialog 0.12s ease-out;
+}
+
+@keyframes open-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+dialog:focus {
+  outline: none;
+}
+
+dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+dialog p {
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  color: var(--color-text-secondary);
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,81 @@
+<!-- The picture goes on under the scroll bar, where the text cannot take it along. -->
+<div
+  #scrollBarSurface
+  class="scroll-bar-surface note-surface"
+  [hidden]="pictureLayers() === null"
+></div>
+
+<div
+  #scrollArea
+  class="scroll-area note-surface"
+  [style.font-family]="fontFamily()"
+  [style.--node-indent.px]="settings().childIndent"
+  [class.dragging]="isDragging()"
+  (mousedown)="handleMouseDown($event)"
+  (scroll)="layout().handleScroll(state())"
+  (scrollend)="layout().removeHiddenSpace()"
+>
+  <div #spaceAbove></div>
+
+  <article #article>
+    <h1>{{ name() }}</h1>
+
+    <!-- With whole nodes selected no text is edited, so the list itself has the focus. -->
+    <div
+      #nodeList
+      class="nodes"
+      role="group"
+      aria-label="Text of the note"
+      tabindex="-1"
+      spellcheck="false"
+      [class.focused]="isFocused()"
+      (focusin)="isFocused.set(true)"
+      (focusout)="updateFocusLater()"
+      (keydown)="handleKeyDown($event)"
+      (beforeinput)="handleBeforeInput($event)"
+      (input)="handleInput()"
+      (compositionstart)="startComposition()"
+      (compositionend)="finishComposition()"
+      (copy)="copySelection($event)"
+      (cut)="cutSelection($event)"
+      (paste)="paste($event)"
+    >
+      <!-- Read once here, because reading a signal for every node is noticeable in large notes. -->
+      @let nodes = state().nodes;
+      @let activeNodeIndex = state().activeNodeIndex;
+      @let selectedNodes = selectedRange();
+      @let visibleNodes = visibleNodeIndexes();
+
+      @for (node of nodes; track node.id; let i = $index) {
+        <div
+          class="node"
+          [class.parent]="isParent(nodes, i)"
+          [class.collapsed]="isParent(nodes, i) && !visibleNodes.has(i + 1)"
+          [class.selected]="i >= selectedNodes.start && i < selectedNodes.end"
+          [style.--depth]="node.depth"
+        >
+          <div
+            class="text"
+            [appNodeText]="node.text"
+            [attr.contenteditable]="i === activeNodeIndex ? 'plaintext-only' : null"
+            [attr.role]="i === activeNodeIndex ? 'textbox' : null"
+            [attr.aria-label]="i === activeNodeIndex ? 'Node' : null"
+          ></div>
+        </div>
+      }
+
+      <div #cursor class="cursor" [hidden]="!isCursorShown()"></div>
+      <!-- A screen reader tells about a switch of the keyboard by itself. -->
+      <div
+        #languageMarker
+        class="language-marker"
+        aria-hidden="true"
+        [hidden]="shownLanguage() === null"
+        [textContent]="shownLanguage()"
+      ></div>
+      <div #dropMark class="drop-mark" hidden></div>
+    </div>
+  </article>
+
+  <div #spaceBelow></div>
+</div>

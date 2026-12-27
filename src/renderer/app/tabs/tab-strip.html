@@ -1,0 +1,71 @@
+<div
+  #strip
+  class="strip"
+  role="tablist"
+  tabindex="-1"
+  aria-label="Tabs"
+  [class.dragging]="drag()?.isActive"
+  (keydown)="handleKeyDown($event)"
+  (wheel)="scroll($event)"
+  (mousedown)="$event.preventDefault()"
+  (pointerdown)="handlePointerDown($event)"
+  (pointermove)="handlePointerMove($event)"
+  (pointerup)="handlePointerUp()"
+  (pointercancel)="cancelDrag()"
+  (contextmenu)="openContextMenu($event)"
+>
+  @for (item of items(); track item.key; let isLast = $last) {
+    <div
+      class="tab"
+      role="presentation"
+      [class.current]="item.isCurrent"
+      [class.temporary]="item.tab.isTemporary"
+      [class.marked]="item.mark"
+      [class.dragged]="drag()?.isActive && drag()?.tab === item.tab"
+      [class.drop-before]="dropPlace()?.nextTab === item.tab"
+      [class.drop-after]="isLast && dropPlace() && !dropPlace()!.nextTab"
+      [attr.data-tab-key]="item.key"
+      [title]="item.title"
+      (dblclick)="keep(item.tab)"
+    >
+      <span
+        class="label"
+        role="tab"
+        [id]="getTabId(item.key)"
+        [tabindex]="item.tab === lastCurrentTab() ? 0 : -1"
+        [attr.aria-selected]="item.isCurrent"
+        [attr.aria-controls]="item.isCurrent ? 'main-area' : null"
+        [attr.aria-label]="item.label"
+      >
+        @if (item.problem) {
+          <app-icon class="problem" name="warning" />
+        }
+        <span class="name">{{ item.name }}</span>
+        @if (item.parentName) {
+          <span class="parent">{{ item.parentName }}</span>
+        }
+      </span>
+
+      <!-- With the keyboard a tab is closed by Delete or Ctrl+W. -->
+      <span class="end" aria-hidden="true">
+        @if (item.mark === 'failed') {
+          <app-icon class="failed-mark" name="warning" />
+        } @else if (item.mark === 'unsaved') {
+          <span class="unsaved-mark"></span>
+        }
+        <button
+          type="button"
+          class="icon-button"
+          tabindex="-1"
+          title="Close (Ctrl+W)"
+          (dblclick)="$event.stopPropagation()"
+          (click)="close(item.tab)"
+        >
+          <app-icon name="close" />
+        </button>
+      </span>
+    </div>
+  }
+</div>
+
+<app-context-menu [items]="menuItems()" (actionChosen)="runMenuAction($event)" />

@@ -1,0 +1,47 @@
+:host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  width: min(420px, calc(100vw - 32px));
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 10px 11px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-raised);
+  animation: appear 0.15s ease-out;
+}
+
+.notice > app-icon {
+  margin-top: 2px;
+  color: var(--color-danger);
+}
+
+p {
+  flex: 1;
+  max-height: 30vh;
+  margin: 0;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+
+.icon-button {
+  width: 24px;
+  height: 24px;
+  margin: -2px 0;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

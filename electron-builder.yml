@@ -1,0 +1,26 @@
+appId: com.af-note-tree.app
+productName: AF Note Tree
+copyright: Copyright © 2026 Andrew Faurash
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - '!dist/**/*.map'
+  - '!dist/renderer/3rdpartylicenses.txt'
+  - package.json
+# Next to the program, where the licenses of Electron and Chromium are placed too.
+extraFiles:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: dist/renderer/3rdpartylicenses.txt
+    to: LICENSES.packages.txt
+npmRebuild: false
+win:
+  target: nsis
+  # Made from build/icon.svg and build/icon-small.svg by `npm run build:icon`.
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true

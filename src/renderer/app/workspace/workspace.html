@@ -1,0 +1,44 @@
+<div
+  class="layout"
+  [class.with-settings]="isSettingsOpen()"
+  [style.--chosen-width]="panelWidthStyle()"
+>
+  <!-- The tree stays on the page to keep its place while the settings are open. -->
+  <nav class="panel" aria-label="Books and notes" [hidden]="isSettingsOpen()">
+    <app-note-tree-toolbar (noteChanged)="focusNote()" (settingsOpened)="openSettings()" />
+    <app-note-tree (noteOpened)="focusNote()" />
+  </nav>
+
+  @if (isSettingsOpen()) {
+    <app-settings-panel class="panel" (closed)="closeSettings()" />
+  }
+
+  <div
+    class="splitter"
+    role="separator"
+    tabindex="0"
+    aria-label="Width of the left panel"
+    aria-orientation="vertical"
+    [attr.aria-valuenow]="panelWidth()"
+    [attr.aria-valuemin]="widthLimits.minimum"
+    [attr.aria-valuemax]="widthLimits.maximum"
+    (pointerdown)="startResize($event)"
+    (pointermove)="resize($event)"
+    (lostpointercapture)="finishResize()"
+    (keydown)="resizeWithKeyboard($event)"
+  ></div>
+
+  <main>
+    @if (isTabStripShown()) {
+      <app-tab-strip (noteOpened)="focusNote()" />
+    }
+
+    <app-note-view
+      id="main-area"
+      [attr.role]="currentTabId() ? 'tabpanel' : null"
+      [attr.aria-labelledby]="currentTabId()"
+    />
+  </main>
+
+  <app-search-dialog (resultOpened)="focusNote()" (cancelled)="returnFocus()" />
+</div>

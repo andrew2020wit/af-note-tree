@@ -1,0 +1,85 @@
+<div
+  #tree
+  class="tree"
+  role="tree"
+  tabindex="0"
+  aria-label="Books and notes"
+  [class.dragging]="activeDrag()"
+  [attr.aria-activedescendant]="selectedKey() === null ? null : getRowId(selectedKey()!)"
+  (keydown)="handleTreeKeyDown($event)"
+  (contextmenu)="openContextMenu($event)"
+  (mousedown)="handleMouseDown($event)"
+  (pointerdown)="handlePointerDown($event)"
+  (pointermove)="handlePointerMove($event)"
+  (pointerup)="handlePointerUp()"
+  (pointercancel)="cancelDrag()"
+>
+  @for (row of rows(); track row.key) {
+    <div
+      class="row"
+      role="treeitem"
+      [id]="getRowId(row.key)"
+      [attr.data-row-key]="row.key"
+      [attr.aria-level]="row.level"
+      [attr.aria-posinset]="row.position"
+      [attr.aria-setsize]="row.siblingCount"
+      [attr.aria-expanded]="row.childCount > 0 ? row.isExpanded : null"
+      [attr.aria-selected]="row.key === selectedKey()"
+      [class.book]="row.noteId === null"
+      [class.dragged]="activeDrag()?.row?.key === row.key"
+      [attr.data-drop-place]="dropTarget()?.key === row.key ? dropTarget()!.place : null"
+      [style.--level]="row.level"
+    >
+      @if (row.childCount > 0) {
+        <span class="toggle" [class.expanded]="row.isExpanded" data-toggle>
+          <app-icon name="chevron" />
+        </span>
+      } @else {
+        <span class="toggle"></span>
+      }
+
+      @if (row.key === renamedKey()) {
+        <input
+          #nameInput
+          class="name-input"
+          aria-label="Name"
+          spellcheck="false"
+          [value]="row.name"
+          (keydown)="handleNameKeyDown($event)"
+          (blur)="finishRename(nameInput.value)"
+        />
+      } @else {
+        <span class="name" [title]="row.name">{{ row.name }}</span>
+      }
+
+      @if (row.problem) {
+        <span class="problem"><app-icon name="warning" />{{ getProblemLabel(row) }}</span>
+      }
+
+      @if (row.unsavedMark) {
+        <span
+          class="unsaved-mark"
+          role="img"
+          [class.inside]="row.unsavedMark === 'inside'"
+          [class.failed]="isWriteFailed(row)"
+          [title]="getUnsavedLabel(row)"
+          [attr.aria-label]="getUnsavedLabel(row)"
+        >
+          @if (isWriteFailed(row)) {
+            <app-icon name="warning" />
+          }
+        </span>
+      }
+    </div>
+  } @empty {
+    <p class="empty">There are no books yet.</p>
+  }
+</div>
+
+@if (activeDrag(); as drag) {
+  <div class="drag-label" [style.left.px]="drag.x + 12" [style.top.px]="drag.y + 8">
+    {{ drag.row.name }}
+  </div>
+}
+
+<app-context-menu [items]="menuItems()" (actionChosen)="runMenuAction($event)" />

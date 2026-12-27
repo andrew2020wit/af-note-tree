@@ -1,0 +1,245 @@
+:host {
+  display: block;
+}
+
+.tree {
+  height: 100%;
+  padding: 2px 8px 24px;
+  overflow: hidden auto;
+  outline: none;
+  user-select: none;
+}
+
+.row {
+  --row-indent: calc((var(--level) - 1) * 16px);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px 0 var(--row-indent);
+  border-radius: var(--radius);
+}
+
+.row:hover {
+  background: var(--color-hover);
+}
+
+.row[aria-selected='true'] {
+  background: var(--color-selection-inactive);
+}
+
+.tree:focus .row[aria-selected='true'],
+.row:has(.name-input) {
+  background: var(--color-selection);
+}
+
+.tree:focus-visible .row[aria-selected='true'] {
+  outline: 1.5px solid var(--color-accent);
+  outline-offset: -1.5px;
+}
+
+.toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 100%;
+  color: var(--color-text-secondary);
+}
+
+.toggle:hover {
+  color: var(--color-text);
+}
+
+.toggle app-icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.12s ease-out;
+}
+
+.toggle.expanded app-icon {
+  transform: rotate(90deg);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book {
+  margin-top: 6px;
+}
+
+.book:first-child {
+  margin-top: 0;
+}
+
+.book .name {
+  font-weight: 600;
+}
+
+.name-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin-left: -5px;
+  padding: 0 4px;
+  border: 1px solid var(--color-accent);
+  border-radius: 3px;
+  outline: 1px solid var(--color-accent);
+  outline-offset: 0;
+  background: var(--color-background);
+}
+
+.problem {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  color: var(--color-warning);
+  font-size: 12px;
+}
+
+.problem app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.unsaved-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  color: var(--color-accent);
+}
+
+.unsaved-mark::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.unsaved-mark.inside::before {
+  background: transparent;
+}
+
+/* An icon, because the color alone is not enough for everyone. */
+.unsaved-mark.failed {
+  color: var(--color-danger);
+}
+
+.unsaved-mark.failed::before {
+  content: none;
+}
+
+.unsaved-mark app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.empty {
+  margin: 8px;
+  color: var(--color-text-secondary);
+}
+
+.dragging {
+  cursor: grabbing;
+}
+
+.dragging .row:hover:not([aria-selected='true']) {
+  background: transparent;
+}
+
+.dragged {
+  opacity: 0.5;
+}
+
+.row[data-drop-place='inside'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.row[data-drop-place='before']::after,
+.row[data-drop-place='after']::after,
+.row[data-drop-place='insideStart']::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  left: calc(var(--row-indent) + 20px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.row[data-drop-place='before']::after {
+  top: -1px;
+}
+
+.row[data-drop-place='after']::after,
+.row[data-drop-place='insideStart']::after {
+  bottom: -1px;
+}
+
+.row[data-drop-place='insideStart']::after {
+  left: calc(var(--row-indent) + 36px);
+}
+
+.drag-label {
+  position: fixed;
+  z-index: 2;
+  max-width: 240px;
+  padding: 4px 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In high contrast mode backgrounds disappear, unless they have colors of the system. */
+@media (forced-colors: active) {
+  .row[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .tree:focus .row[aria-selected='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .tree:focus .row[aria-selected='true'] :is(.toggle, .problem, .unsaved-mark) {
+    color: HighlightText;
+  }
+
+  .unsaved-mark:not(.inside)::before {
+    background: CanvasText;
+  }
+
+  .tree:focus .row[aria-selected='true'] .unsaved-mark:not(.inside)::before {
+    background: HighlightText;
+  }
+
+  .row[data-drop-place='before']::after,
+  .row[data-drop-place='after']::after,
+  .row[data-drop-place='insideStart']::after {
+    background: Highlight;
+  }
+}

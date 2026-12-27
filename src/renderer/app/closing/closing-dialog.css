@@ -1,0 +1,25 @@
+dialog {
+  width: min(520px, calc(100vw - 48px));
+}
+
+ul {
+  display: grid;
+  gap: 8px;
+  max-height: 40vh;
+  margin: 14px 0 0;
+  padding-left: 18px;
+  overflow: hidden auto;
+}
+
+li {
+  overflow-wrap: anywhere;
+}
+
+li::marker {
+  color: var(--color-text-secondary);
+}
+
+.details {
+  display: block;
+  color: var(--color-text-secondary);
+}

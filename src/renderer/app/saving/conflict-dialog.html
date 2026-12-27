@@ -1,0 +1,38 @@
+<dialog
+  [appModalDialog]="isOpen()"
+  role="alertdialog"
+  aria-labelledby="conflict-title"
+  aria-describedby="conflict-text"
+  tabindex="-1"
+  autofocus
+  closedby="none"
+>
+  @if (conflict(); as conflict) {
+    <h2 id="conflict-title">{{ texts()?.title }}</h2>
+    <p id="conflict-text">{{ texts()?.explanation }} Book: “{{ conflict.names.bookName }}”.</p>
+
+    <div class="versions">
+      @for (version of versions(); track version.label) {
+        <section [attr.aria-label]="version.label">
+          <h3>{{ version.label }}</h3>
+          <div class="lines">
+            @for (line of version.lines; track $index) {
+              <div class="line" [class.different]="line.isDifferent">{{ line.text }}</div>
+            } @empty {
+              <div class="empty">The note is empty.</div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    <div class="dialog-buttons">
+      <button type="button" class="button" [disabled]="!canChoose()" (click)="keepDiskVersion()">
+        {{ texts()?.diskLabel }}
+      </button>
+      <button type="button" class="button" [disabled]="!canChoose()" (click)="keepMemoryVersion()">
+        {{ texts()?.memoryLabel }}
+      </button>
+    </div>
+  }
+</dialog>

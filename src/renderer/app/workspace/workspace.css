@@ -1,0 +1,87 @@
+.layout {
+  /* The main area always keeps some place, even in a narrow window. */
+  --panel-width: min(var(--chosen-width), 100vw - 320px);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--panel-width) minmax(0, 1fr);
+  /* The search dialog is an item of the grid too. It must not take a part of the height. */
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
+}
+
+.with-settings {
+  --panel-width: min(max(var(--chosen-width), 320px), 100vw - 320px);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-panel);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+app-note-tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--panel-width) - 4px);
+  z-index: 1;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter::after {
+  content: '';
+  position: absolute;
+  inset: 0 2.5px;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+/* Not while the pointer is only passing by. */
+.splitter:hover::after {
+  background: var(--color-control-border);
+  transition-delay: 0.1s;
+}
+
+.splitter:active::after,
+.splitter:focus-visible::after {
+  background: var(--color-accent);
+  transition-delay: 0s;
+}
+
+.splitter:focus-visible {
+  outline: none;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+app-note-view {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (forced-colors: active) {
+  .splitter:active::after,
+  .splitter:focus-visible::after {
+    background: Highlight;
+  }
+}

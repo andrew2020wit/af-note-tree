@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.renderer.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vitest/globals"]
+  },
+  "include": ["src/renderer/**/*.d.ts", "src/renderer/**/*.spec.ts"],
+  "exclude": []
+}

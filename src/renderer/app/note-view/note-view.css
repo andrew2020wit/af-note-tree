@@ -1,0 +1,75 @@
+/*
+ * The colors of the user are only for the note. The rest follows the appearance. Transparent
+ * colors stay visible on a background picture too.
+ */
+:host {
+  --note-text-secondary: color-mix(in srgb, var(--note-text) 68%, transparent);
+  --note-guide: color-mix(in srgb, var(--note-text) 13%, transparent);
+  --note-margin: clamp(28px, 6vw, 56px);
+
+  display: block;
+  background-color: var(--note-background);
+  color: var(--note-text);
+}
+
+/* A picture has its own lines and spots, so everything on it has to be easier to notice. */
+:host(.with-picture) {
+  --note-guide: color-mix(in srgb, var(--note-text) 32%, transparent);
+  --color-control-border: var(--note-text-secondary);
+  --color-selection: light-dark(rgb(12 125 140 / 40%), rgb(95 185 200 / 50%));
+  --color-selection-inactive: light-dark(rgb(20 45 48 / 22%), rgb(215 240 243 / 26%));
+}
+
+article {
+  height: 100%;
+  padding: 36px var(--note-margin) 80px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+
+article:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* In line with the text of notes, see the styles of the editor. */
+.content {
+  max-width: calc(var(--note-font-size) * 46);
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+p {
+  max-width: 560px;
+}
+
+.problem {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+.problem app-icon {
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.hint {
+  margin: 0;
+  color: var(--note-text-secondary);
+}
+
+.problem + .hint {
+  margin-top: 12px;
+}
+
+.hint + .button {
+  margin-top: 20px;
+}

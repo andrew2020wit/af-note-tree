@@ -1,0 +1,272 @@
+<header>
+  <h2 id="settings-title">Settings</h2>
+  <button
+    #closeButton
+    type="button"
+    class="icon-button"
+    title="Close (Esc)"
+    aria-label="Close the settings"
+    (click)="closed.emit()"
+  >
+    <app-icon name="close" />
+  </button>
+</header>
+
+<div class="content">
+  @if (!isNoteShown()) {
+    <p class="hint">Open a note to see how it looks with these settings.</p>
+  }
+
+  <section aria-labelledby="appearance-title">
+    <h3 id="appearance-title">Appearance</h3>
+    <div class="choices" role="radiogroup" aria-labelledby="appearance-title">
+      @for (choice of appearances; track choice.value) {
+        <label>
+          <input
+            type="radio"
+            name="appearance"
+            [value]="choice.value"
+            [checked]="settings().appearance === choice.value"
+            (change)="change({ appearance: choice.value })"
+          />
+          <span>{{ choice.label }}</span>
+        </label>
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="text-title">
+    <h3 id="text-title">Text</h3>
+
+    <app-setting-row
+      label="Font"
+      controlId="font-family"
+      defaultText="Segoe UI"
+      [isChanged]="settings().fontFamily !== null"
+      (resetRequested)="change({ fontFamily: null })"
+    >
+      <select id="font-family" #fontList (change)="changeFont(fontList.value)">
+        <button type="button">
+          <selectedcontent></selectedcontent>
+        </button>
+        <option value="" [selected]="settings().fontFamily === null">Default</option>
+        @for (font of fonts(); track font) {
+          <option
+            [value]="font"
+            [selected]="font === settings().fontFamily"
+            [style.font-family]="getFontPreview(font)"
+          >
+            {{ font }}
+          </option>
+        }
+      </select>
+    </app-setting-row>
+
+    <app-setting-row
+      label="Size"
+      controlId="font-size"
+      [defaultText]="defaults.fontSize + ' px'"
+      [isChanged]="settings().fontSize !== defaults.fontSize"
+      (resetRequested)="change({ fontSize: defaults.fontSize })"
+    >
+      <app-number-field
+        fieldId="font-size"
+        unit="px"
+        [limits]="limits.fontSize"
+        [value]="settings().fontSize"
+        (valueChange)="change({ fontSize: $event })"
+      />
+    </app-setting-row>
+
+    <app-setting-row
+      label="Indent of children"
+      controlId="child-indent"
+      [defaultText]="defaults.childIndent + ' px'"
+      [isChanged]="settings().childIndent !== defaults.childIndent"
+      (resetRequested)="change({ childIndent: defaults.childIndent })"
+    >
+      <app-number-field
+        fieldId="child-indent"
+        unit="px"
+        [limits]="limits.childIndent"
+        [value]="settings().childIndent"
+        (valueChange)="change({ childIndent: $event })"
+      />
+    </app-setting-row>
+
+    <app-setting-row
+      label="Cursor thickness"
+      controlId="cursor-thickness"
+      [defaultText]="defaults.cursorThickness + ' px'"
+      [isChanged]="settings().cursorThickness !== defaults.cursorThickness"
+      (resetRequested)="change({ cursorThickness: defaults.cursorThickness })"
+    >
+      <app-number-field
+        fieldId="cursor-thickness"
+        unit="px"
+        [limits]="limits.cursorThickness"
+        [value]="settings().cursorThickness"
+        (valueChange)="change({ cursorThickness: $event })"
+      />
+    </app-setting-row>
+  </section>
+
+  <section aria-labelledby="colors-title">
+    <h3 id="colors-title">Note in the {{ appearance() }} appearance</h3>
+
+    @for (row of colorRows; track row.name) {
+      <app-setting-row
+        [label]="row.label"
+        [controlId]="'color-' + row.name"
+        [defaultText]="getDefaultColor(row.name)"
+        [isChanged]="chosenColors()[row.name] !== null"
+        (resetRequested)="changeColor(row.name, null)"
+      >
+        <app-color-field
+          [fieldId]="'color-' + row.name"
+          [name]="row.label"
+          [value]="colors()[row.name]"
+          (valueChange)="changeColor(row.name, $event)"
+        />
+      </app-setting-row>
+    }
+
+    <app-setting-row
+      label="Picture"
+      controlId="picture"
+      defaultText="no picture"
+      [isChanged]="picture() !== null"
+      (resetRequested)="removePicture()"
+    >
+      <app-picture-field
+        fieldId="picture"
+        name="Picture"
+        [picture]="picture()"
+        [backgroundColor]="colors().background"
+        [strength]="pictureStrength()"
+        [isBroken]="isPictureBroken()"
+        [isBusy]="isPictureChoosing()"
+        (chooseRequested)="choosePicture()"
+      />
+    </app-setting-row>
+
+    @if (isPictureShown()) {
+      <app-setting-row
+        label="Picture strength"
+        controlId="picture-strength"
+        defaultText="100 %"
+        [isChanged]="pictureStrength() !== 100"
+        (resetRequested)="changePictureStrength(100)"
+      >
+        <app-number-field
+          fieldId="picture-strength"
+          unit="%"
+          [limits]="limits.lightPictureStrength"
+          [step]="5"
+          [value]="pictureStrength()"
+          (valueChange)="changePictureStrength($event)"
+        />
+      </app-setting-row>
+    }
+
+    <div role="status">
+      @if (isPictureBroken()) {
+        <p class="warning">
+          <app-icon name="warning" />The copy of this picture is missing or damaged, so the
+          background is plain. Choose the picture again.
+        </p>
+      }
+      @for (problem of contrastProblems(); track problem) {
+        <p class="warning"><app-icon name="warning" />{{ problem }}</p>
+      }
+    </div>
+    <p class="hint">
+      The {{ appearance() === 'light' ? 'dark' : 'light' }} appearance has its own colors and
+      picture.
+    </p>
+  </section>
+
+  <section aria-labelledby="editing-title">
+    <h3 id="editing-title">Editing</h3>
+
+    <div class="switch-row">
+      <label for="focus-mode">Focus mode <kbd>F8</kbd></label>
+      <input
+        id="focus-mode"
+        type="checkbox"
+        role="switch"
+        aria-describedby="focus-mode-hint"
+        [checked]="settings().isFocusModeEnabled"
+        #focusMode
+        (change)="change({ isFocusModeEnabled: focusMode.checked })"
+      />
+    </div>
+    <p class="hint" id="focus-mode-hint">Shows only the nodes around the active one.</p>
+
+    <div class="switch-row">
+      <label for="language-marker">Keyboard language</label>
+      <input
+        id="language-marker"
+        type="checkbox"
+        role="switch"
+        aria-describedby="language-marker-hint"
+        [checked]="settings().isLanguageMarkerEnabled"
+        #languageMarker
+        (change)="change({ isLanguageMarkerEnabled: languageMarker.checked })"
+      />
+    </div>
+    <p class="hint" id="language-marker-hint">
+      Shown next to the cursor after a pause in typing, when the keyboard has more than one.
+    </p>
+
+    @if (settings().isLanguageMarkerEnabled) {
+      <app-setting-row
+        label="Show language after"
+        controlId="language-marker-seconds"
+        [defaultText]="defaults.languageMarkerSeconds + ' s'"
+        [isChanged]="settings().languageMarkerSeconds !== defaults.languageMarkerSeconds"
+        (resetRequested)="change({ languageMarkerSeconds: defaults.languageMarkerSeconds })"
+      >
+        <app-number-field
+          fieldId="language-marker-seconds"
+          unit="s"
+          [limits]="limits.languageMarkerSeconds"
+          [value]="settings().languageMarkerSeconds"
+          (valueChange)="change({ languageMarkerSeconds: $event })"
+        />
+      </app-setting-row>
+    }
+
+    <app-setting-row
+      label="Autosave after"
+      controlId="autosave-delay"
+      [defaultText]="defaults.autosaveDelayMilliseconds / 1000 + ' s'"
+      [isChanged]="settings().autosaveDelayMilliseconds !== defaults.autosaveDelayMilliseconds"
+      (resetRequested)="change({ autosaveDelayMilliseconds: defaults.autosaveDelayMilliseconds })"
+    >
+      <app-number-field
+        fieldId="autosave-delay"
+        unit="s"
+        [limits]="delayLimitsInSeconds"
+        [step]="0.5"
+        [value]="settings().autosaveDelayMilliseconds / 1000"
+        (valueChange)="changeAutosaveDelay($event)"
+      />
+    </app-setting-row>
+    <p class="hint">The pause in typing after which the text is written to disk.</p>
+  </section>
+
+  <section aria-labelledby="library-title">
+    <h3 id="library-title">Library</h3>
+    <p class="path" id="library-path"><app-folder-path [path]="libraryPath()" /></p>
+    <button
+      #libraryButton
+      type="button"
+      class="button"
+      aria-describedby="library-path"
+      (click)="void chooseLibrary()"
+    >
+      {{ isLibraryOpening() ? 'Opening…' : 'Open another library…' }}
+    </button>
+  </section>
+</div>

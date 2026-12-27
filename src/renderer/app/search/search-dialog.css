@@ -1,0 +1,170 @@
+dialog {
+  /* The field stays at the same place when the number of results changes. */
+  --distance-from-top: min(12vh, 96px);
+
+  margin-top: var(--distance-from-top);
+  width: min(720px, calc(100vw - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  color: var(--color-text-secondary);
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 16px;
+}
+
+.results {
+  --heading-height: 32px;
+
+  /* The field, the footer and some space below the dialog always fit into the window. */
+  max-height: min(560px, 100vh - var(--distance-from-top) - 124px);
+  padding: 0 6px 6px;
+  overflow: hidden auto;
+  border-top: 1px solid var(--color-border);
+}
+
+/* The name of the note stays in view while its results are scrolled. */
+.heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: var(--heading-height);
+  padding: 8px 10px 0;
+  background: var(--color-raised);
+}
+
+.note-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path,
+.parents {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path {
+  flex: 1 1 0;
+}
+
+.result {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  scroll-margin: var(--heading-height) 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: start;
+}
+
+.result:hover {
+  background: var(--color-hover);
+}
+
+.result[aria-selected='true'] {
+  background: var(--color-selection);
+}
+
+.name-result {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.name-result .path {
+  font-weight: 400;
+}
+
+.name-result:first-child {
+  margin-top: 6px;
+}
+
+.parents {
+  display: block;
+}
+
+.text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+mark {
+  border-radius: 2px;
+  background: var(--color-match);
+  color: inherit;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.keys {
+  display: flex;
+  gap: 14px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  text-align: center;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  font: inherit;
+}
+
+@media (forced-colors: active) {
+  .result[aria-selected='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .result[aria-selected='true'],
+  .result[aria-selected='true'] :is(.parents, .path) {
+    color: HighlightText;
+  }
+
+  .result[aria-selected='true'] mark {
+    background: Mark;
+    color: MarkText;
+  }
+}

@@ -1,0 +1,251 @@
+:host {
+  display: block;
+  position: relative;
+  height: 100%;
+}
+
+.scroll-bar-surface {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 calc(100% - var(--scroll-bar-width)));
+}
+
+.scroll-bar-surface[hidden] {
+  display: none;
+}
+
+.scroll-area {
+  position: relative;
+  height: 100%;
+  overflow: hidden auto;
+  /* The width of the text does not change when the scroll bar appears. */
+  scrollbar-gutter: stable;
+  /* The editor keeps the text in place by itself. */
+  overflow-anchor: none;
+  cursor: text;
+}
+
+article {
+  /* About 90 characters, which is still comfortable to read. */
+  max-width: calc(var(--note-font-size) * 46 + 2 * var(--note-margin));
+  min-height: 100%;
+  margin-inline: auto;
+  padding: 36px var(--note-margin) 80px;
+}
+
+h1 {
+  margin: 0 0 0.6em;
+  font-size: calc(var(--note-font-size) * 1.55);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+
+.nodes {
+  --marker-width: 18px;
+  --marker-center: 6.5px;
+  --node-space: 0.14em;
+  --line-height: 1.5;
+
+  position: relative;
+  margin-left: calc(var(--marker-width) * -1);
+  outline: none;
+  font-size: var(--note-font-size);
+  line-height: var(--line-height);
+}
+
+/* Thin lines go down from every ancestor, so that the depth is seen far from the parent. */
+.node {
+  position: relative;
+  /* Nodes are further from each other than the lines of one node. */
+  padding-block: var(--node-space);
+  padding-left: calc(var(--marker-width) + var(--depth) * var(--node-indent));
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(var(--marker-center) - 0.5px),
+    var(--note-guide) calc(var(--marker-center) - 0.5px) calc(var(--marker-center) + 0.5px),
+    transparent calc(var(--marker-center) + 0.5px) var(--node-indent)
+  );
+  background-repeat: no-repeat;
+  background-size: calc(var(--depth) * var(--node-indent)) 100%;
+}
+
+.node[hidden] {
+  display: none;
+}
+
+.parent::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--node-space) + var(--line-height) * 0.5em);
+  left: calc(var(--depth) * var(--node-indent) + var(--marker-center));
+  width: max(5px, 0.32em);
+  height: max(5px, 0.32em);
+  border-radius: 50%;
+  background: var(--note-text-secondary);
+  transform: translate(-50%, -50%);
+}
+
+/* A ring around the marker: there are children, but focus mode hides them. */
+.collapsed::before {
+  outline: 1.25px solid var(--note-text-secondary);
+  outline-offset: 2px;
+}
+
+/* The text is above the cursor, so that a thick cursor does not hide letters. */
+.text {
+  position: relative;
+  z-index: 1;
+  min-height: calc(var(--line-height) * 1em);
+  outline: none;
+  caret-color: transparent;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.text::selection {
+  background: var(--color-selection-inactive);
+}
+
+.focused .text::selection {
+  background: var(--color-selection);
+}
+
+.selected {
+  background-color: var(--color-selection-inactive);
+}
+
+.focused .selected {
+  background-color: var(--color-selection);
+}
+
+/* It can be dragged. */
+.selected {
+  cursor: default;
+}
+
+.dragging,
+.dragging .selected {
+  cursor: grabbing;
+}
+
+/* As high as its capital letters, so that it fits between two lines. It is under the text. */
+.language-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--note-cursor);
+  font-family: var(--font-family);
+  font-size: clamp(8px, 0.62em, 14px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  animation: show-language 0.15s ease-out;
+}
+
+.language-marker[hidden] {
+  display: none;
+}
+
+@keyframes show-language {
+  from {
+    opacity: 0;
+  }
+}
+
+.drop-mark {
+  position: absolute;
+  z-index: 2;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+.drop-mark[hidden] {
+  display: none;
+}
+
+.text-place {
+  width: 2px;
+  margin-left: -1px;
+}
+
+/* A line between nodes. It starts at the place of the marker, which shows the level. */
+.node-place {
+  right: 0;
+  left: calc(var(--depth) * var(--node-indent) + var(--marker-center));
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+}
+
+.node-place::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--note-surface);
+  transform: translate(-50%, -50%);
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--note-cursor);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.focused .cursor {
+  opacity: 1;
+}
+
+/* The colors of the system instead of the ones from the settings, also for lines and markers. */
+@media (forced-colors: active) {
+  .node {
+    --note-guide: color-mix(in srgb, CanvasText 45%, Canvas);
+    --note-text-secondary: CanvasText;
+
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .focused .text::selection,
+  .selected,
+  .focused .selected {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .selected {
+    --note-text-secondary: HighlightText;
+  }
+
+  .cursor {
+    background: CanvasText;
+  }
+
+  .language-marker {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .drop-mark {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .node-place::before {
+    border-color: Highlight;
+    background: Canvas;
+  }
+}

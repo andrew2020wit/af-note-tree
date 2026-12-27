@@ -1,0 +1,193 @@
+:host {
+  display: block;
+  flex: none;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-panel);
+}
+
+/* As high as the toolbar next to it. */
+.strip {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 40px;
+  padding: 6px 8px 5px;
+  overflow: auto hidden;
+  scroll-padding-inline: 8px;
+  scrollbar-width: none;
+  user-select: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 120px;
+  max-width: 220px;
+  border-radius: var(--radius);
+  color: var(--color-text-secondary);
+}
+
+.tab:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.tab.current {
+  background: var(--color-selection-inactive);
+  color: var(--color-text);
+}
+
+/* A shape besides the background, which is hardly seen by some people. */
+.tab.current::before {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 100%;
+  padding-left: 10px;
+  border-radius: var(--radius);
+}
+
+/* Around the whole tab. */
+.label:focus-visible {
+  outline: none;
+}
+
+.tab:has(.label:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.temporary .name {
+  font-style: italic;
+}
+
+/* Only takes the place that the name leaves. */
+.parent {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem {
+  width: 14px;
+  height: 14px;
+  color: var(--color-warning);
+}
+
+/* The marks and the button take the same place, so the names do not move. */
+.end {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 4px 0 3px;
+}
+
+.end .icon-button {
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  opacity: 0;
+}
+
+.end .icon-button app-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.tab:hover .end .icon-button,
+.tab.current:not(.marked) .end .icon-button {
+  opacity: 1;
+}
+
+.unsaved-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.failed-mark {
+  width: 14px;
+  height: 14px;
+  color: var(--color-danger);
+}
+
+.tab:hover :is(.unsaved-mark, .failed-mark) {
+  visibility: hidden;
+}
+
+.dragging .tab:not(.current):hover {
+  background: transparent;
+}
+
+.dragged {
+  opacity: 0.5;
+}
+
+.drop-before::after,
+.drop-after::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.drop-before::after {
+  left: -2px;
+}
+
+.drop-after::after {
+  right: -2px;
+}
+
+/* In high contrast mode backgrounds disappear, unless they have colors of the system. */
+@media (forced-colors: active) {
+  .tab.current {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .tab.current::before,
+  .drop-before::after,
+  .drop-after::after {
+    background: Highlight;
+  }
+
+  .unsaved-mark {
+    background: CanvasText;
+  }
+}

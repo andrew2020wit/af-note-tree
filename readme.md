@@ -1,0 +1,29 @@
+# AF Note Tree
+
+A desktop application for text notes organized as a tree, where each note is itself a
+tree of short text lines. Notes are stored as plain text files with git history.
+
+**Status:** version 1.4.1 for Windows.
+
+## Documentation
+
+- [User guide](docs/user-guide.md), also in [Ukrainian](docs/user-guide.uk.md) and
+  [Russian](docs/user-guide.ru.md)
+- [Specification](docs/spec.md): behavior, data formats, technical decisions
+- [Instructions for agents](AGENTS.md)
+
+## Development
+
+Requires Node.js 24.15+ or 26+, and git.
+
+```shell
+npm install
+npm start          # run in development mode
+npm run check      # type checks, linter, formatting, tests
+npm run test:e2e   # end-to-end tests of the packaged application (Windows)
+npm run package    # build the Windows installer into release/
+```
+
+## License
+
+MIT

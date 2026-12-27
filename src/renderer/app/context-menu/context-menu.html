@@ -1,0 +1,26 @@
+<div
+  #menu
+  popover="auto"
+  role="menu"
+  tabindex="-1"
+  aria-label="Actions"
+  (keydown)="handleKeyDown($event)"
+>
+  @for (item of items(); track item.action) {
+    @if (item.startsGroup) {
+      <hr />
+    }
+    <button
+      type="button"
+      role="menuitem"
+      tabindex="-1"
+      [disabled]="!item.isEnabled"
+      (click)="choose(item.action)"
+    >
+      <span>{{ item.label }}</span>
+      @if (item.shortcut) {
+        <kbd>{{ item.shortcut }}</kbd>
+      }
+    </button>
+  }
+</div>

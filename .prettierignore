@@ -1,0 +1,7 @@
+/dist
+/release
+/coverage
+/test-results
+/.angular
+package-lock.json
+*.md

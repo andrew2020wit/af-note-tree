@@ -1,0 +1,50 @@
+<dialog
+  [appModalDialog]="isOpen()"
+  role="alertdialog"
+  aria-labelledby="closing-title"
+  aria-describedby="closing-text"
+  (cancel)="stay()"
+>
+  @if (isSlow()) {
+    <h2 id="closing-title">Writing notes to disk…</h2>
+    <p id="closing-text">
+      This takes longer than usual. The window will close when everything is written.
+    </p>
+
+    <div class="dialog-buttons">
+      <button type="button" class="button button-danger" (click)="closeWithoutSaving()">
+        Close without saving
+      </button>
+      <button type="button" class="button" autofocus (click)="stay()">Keep open</button>
+    </div>
+  } @else if (problems().length > 0) {
+    <h2 id="closing-title">Some changes could not be written to disk</h2>
+
+    <div id="closing-text">
+      <p>If you close the window now, these changes will be lost:</p>
+      <ul>
+        @for (problem of shownProblems(); track problem.subject) {
+          <li>
+            {{ problem.subject }}
+            @if (problem.details) {
+              <span class="details">{{ problem.details }}</span>
+            }
+          </li>
+        }
+        @if (hiddenProblemCount() > 0) {
+          <li>and {{ hiddenProblemCount() }} more</li>
+        }
+      </ul>
+    </div>
+
+    <div class="dialog-buttons">
+      <button type="button" class="button button-danger" (click)="closeWithoutSaving()">
+        Close without saving
+      </button>
+      <button type="button" class="button" (click)="stay()">Keep open</button>
+      <button type="button" class="button button-primary" autofocus (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+</dialog>
