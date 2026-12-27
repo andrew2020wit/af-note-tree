@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
+import { expect } from '@playwright/test';
+
 export const bookId = 'book0001';
 
 /** A note for a test library. Its file has the text, or does not exist when there is none. */
@@ -56,6 +58,19 @@ export async function readAllNotes(libraryPath: string): Promise<string[]> {
       .filter((fileName) => fileName.endsWith('.txt'))
       .map((fileName) => fs.readFile(path.join(libraryPath, fileName), 'utf8')),
   );
+}
+
+/**
+ * Waits until the library has a commit. The application may still be creating the repository, and git
+ * fails until then. `expect.poll` would not try again after an error.
+ */
+export async function waitForCommit(
+  folderPath: string,
+  environment: NodeJS.ProcessEnv,
+): Promise<void> {
+  await expect(() => {
+    expect(runGit(folderPath, environment, 'rev-list', '--all')).not.toBe('');
+  }).toPass();
 }
 
 export function runGit(

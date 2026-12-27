@@ -2,7 +2,14 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
 import { expect, test, type TestApplication } from './application.ts';
-import { bookId, getNotePath, readNote, runGit, writeLibrary } from './library-files.ts';
+import {
+  bookId,
+  getNotePath,
+  readNote,
+  runGit,
+  waitForCommit,
+  writeLibrary,
+} from './library-files.ts';
 
 const readOnlyMode = 0o444;
 const writableMode = 0o666;
@@ -15,7 +22,7 @@ test('closing right after typing loses nothing, and marks survive a restart', as
   const firstRun = await startWithNote('First\nSecond\n');
   await firstRun.press('Control+s');
   await expect(firstRun.item('Plan').getByRole('img')).toHaveCount(0);
-  await expect.poll(() => runGit(libraryPath, environment, 'rev-list', '--all')).not.toBe('');
+  await waitForCommit(libraryPath, environment);
 
   await firstRun.press('Control+End');
   await firstRun.type(' text');
@@ -54,7 +61,7 @@ for (const { action, startClosing } of [
     });
     const application = await startApplication();
     await application.press('Control+s');
-    await expect.poll(() => runGit(libraryPath, environment, 'rev-list', '--all')).not.toBe('');
+    await waitForCommit(libraryPath, environment);
     const commits = runGit(libraryPath, environment, 'rev-list', '--all');
 
     await application.type(' changed');
