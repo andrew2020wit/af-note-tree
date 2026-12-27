@@ -2,6 +2,7 @@
 
 > This guide is for version 1.4.1 for Windows.
 > In other languages: [Українська](user-guide.uk.md), [Русский](user-guide.ru.md).
+> There is also a short [video guide](video-guide.mp4).
 
 AF Note Tree is an application for text notes. The notes are organized as a tree, and each note
 is itself a tree too.

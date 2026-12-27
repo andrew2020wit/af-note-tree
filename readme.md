@@ -7,6 +7,8 @@ tree of short text lines. Notes are stored as plain text files with git history.
 
 ## Documentation
 
+- [Video guide](docs/video-guide.mp4): a tour of the application in under two and a half minutes, with
+  captions and no sound
 - [User guide](docs/user-guide.md), also in [Ukrainian](docs/user-guide.uk.md) and
   [Russian](docs/user-guide.ru.md)
 - [Specification](docs/spec.md): behavior, data formats, technical decisions

@@ -13,6 +13,8 @@ Stack: Electron, TypeScript, Angular, system git.
 - [docs/user-guide.md](docs/user-guide.md): user guide, in English. Its translations are
   [docs/user-guide.uk.md](docs/user-guide.uk.md) (Ukrainian) and
   [docs/user-guide.ru.md](docs/user-guide.ru.md) (Russian).
+- [docs/video-guide.mp4](docs/video-guide.mp4): video guide, made by the script in `video`. Every version
+  of the file stays in the git history, so replace it only when the project owner asks for it.
 - [readme.md](readme.md): index of the documentation. Keep details out of it.
 
 ## Code layout

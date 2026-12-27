@@ -1,7 +1,7 @@
 # Video guide
 
 A short silent video with captions: what AF Note Tree is and how to start using it. It shows the real
-packaged application with demo notes. The video itself is not kept in git.
+packaged application with demo notes. The published video is [docs/video-guide.mp4](../docs/video-guide.mp4).
 
 ## Scenes
 
@@ -31,7 +31,8 @@ npm run record:video
 ```
 
 `ffmpeg` with `libx264` and `libass` must be in `PATH`. The result is
-`video/output/af-note-tree-guide.en.mp4`. To change only the look of the captions, run
+`video/output/af-note-tree-guide.en.mp4`, which git ignores. To publish it, copy it over
+`docs/video-guide.mp4`. To change only the look of the captions, run
 `node video/record-video.ts --assemble-only`, which uses the frames of the last recording.
 
 - `scenes.ts` drives the application like the end-to-end tests do, with temporary folders and its own
@@ -56,4 +57,5 @@ Checked in December 2026 in
 [Attaching files](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files):
 an attached video may have 10 MB on a free plan, in MP4, MOV or WebM, and H.264 is recommended.
 A readme shows a player only for an attached video, with its address alone on a line. A video file in
-the repository or in a release is only a link.
+the repository or in a release is only a link. The project keeps the video in the repository anyway, next
+to the rest of the documentation.
