@@ -49,8 +49,8 @@ if (app.requestSingleInstanceLock()) {
 }
 
 async function startApplication(): Promise<void> {
-  if (app.isPackaged && process.platform !== 'darwin') {
-    Menu.setApplicationMenu(null);
+  if (app.isPackaged) {
+    Menu.setApplicationMenu(process.platform === 'darwin' ? createMacMenu() : null);
   }
 
   const services = await createServices(app.getPath('userData'));
@@ -62,6 +62,18 @@ async function startApplication(): Promise<void> {
   await openMainWindow(rendererUrl, services);
   // Left by an interrupted change. The user does not have to wait for it.
   services.backgroundPictures.removeUnused().catch(console.error);
+}
+
+/**
+ * On macOS copying, pasting and quitting with the keyboard work only through a menu. The default menu
+ * can also reload the page, and that would lose the text that is not written yet.
+ */
+function createMacMenu(): Menu {
+  return Menu.buildFromTemplate([
+    { role: 'appMenu' },
+    { role: 'editMenu' },
+    { role: 'windowMenu' },
+  ]);
 }
 
 async function createServices(userDataFolderPath: string): Promise<MainServices> {
