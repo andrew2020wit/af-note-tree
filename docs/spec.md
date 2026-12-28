@@ -769,7 +769,7 @@ contrast of the text is too low.
   macOS gets a disk image for Apple silicon and another one for Intel. None of them is signed with a
   certificate. The program for macOS has a signature without an identity, because Apple silicon does not
   start programs without any. The licenses of the application, Electron, Chromium and the bundled
-  packages are in the folder of the program.
+  packages are in the folder of the program, and on macOS in the folder of its resources.
 - On macOS the application has a menu, because Cmd+C, Cmd+V and Cmd+Q work only through it. The menu
   cannot reload the page: that would lose the text that is not written yet. All other shortcuts use Ctrl,
   as on other systems. On Windows and Linux there is no menu.

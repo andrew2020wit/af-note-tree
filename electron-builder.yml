@@ -9,12 +9,6 @@ files:
   - '!dist/**/*.map'
   - '!dist/renderer/3rdpartylicenses.txt'
   - package.json
-# Next to the program, where the licenses of Electron and Chromium are placed too.
-extraFiles:
-  - from: LICENSE
-    to: LICENSE.txt
-  - from: dist/renderer/3rdpartylicenses.txt
-    to: LICENSES.packages.txt
 npmRebuild: false
 toolsets:
   # The default one makes an AppImage that needs FUSE 2, which new systems do not have, and always
@@ -24,6 +18,12 @@ win:
   target: nsis
   # Made from build/icon.svg and build/icon-small.svg by `npm run build:icon`.
   icon: build/icon.ico
+  # Next to the program, where the licenses of Electron and Chromium are placed too.
+  extraFiles: &licenses
+    - from: LICENSE
+      to: LICENSE.txt
+    - from: dist/renderer/3rdpartylicenses.txt
+      to: LICENSES.packages.txt
 nsis:
   # Without spaces, because GitHub replaces them in the names of release files.
   artifactName: AF-Note-Tree-Setup-${version}.${ext}
@@ -41,6 +41,7 @@ linux:
   artifactName: AF-Note-Tree-${version}-${arch}.${ext}
   # Otherwise the package needs an email of the author.
   maintainer: Andrew Faurash
+  extraFiles: *licenses
 deb:
   recommends:
     - git
@@ -57,3 +58,5 @@ mac:
   # without an identity is enough for them. It does not work with the hardened runtime.
   identity: '-'
   hardenedRuntime: false
+  # The signature allows other files only among the resources.
+  extraResources: *licenses
