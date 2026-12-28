@@ -771,8 +771,9 @@ contrast of the text is too low.
   start programs without any. The licenses of the application, Electron, Chromium and the bundled
   packages are in the folder of the program, and on macOS in the folder of its resources.
 - On macOS the application has a menu, because Cmd+C, Cmd+V and Cmd+Q work only through it. The menu
-  cannot reload the page: that would lose the text that is not written yet. All other shortcuts use Ctrl,
-  as on other systems. On Windows and Linux there is no menu.
+  cannot reload the page: that would lose the text that is not written yet. All other shortcuts use
+  Ctrl, as on other systems. Only a click uses Cmd instead, because macOS takes a click with Ctrl for a
+  right click. On Windows and Linux there is no menu.
 - The icon is drawn in `build/icon.svg` and, for sizes up to 40 pixels, in
   `build/icon-small.svg`. It is the sign of the start screen.
 

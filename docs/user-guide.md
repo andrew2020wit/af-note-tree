@@ -368,4 +368,5 @@ starts with the default settings, tells you about it and keeps a copy of the dam
   1000 nodes in a note. This is not a hard limit.
 - The mark with the keyboard language works only on Windows.
 - On macOS the shortcuts use Ctrl as well, not Cmd. Only the usual actions of the menu, such as copying
-  and pasting, use Cmd. macOS may take some keys for itself, for example Ctrl+Up.
+  and pasting, use Cmd, and so does a click that opens a note in its own tab. macOS may take some keys
+  for itself, for example Ctrl+Up.

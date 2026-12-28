@@ -51,7 +51,7 @@ startWithNotes(
     await application.expectNodes('Two');
     await expectTabs(application);
 
-    await application.item('Third').click({ modifiers: ['Control'] });
+    await application.item('Third').click({ modifiers: ['ControlOrMeta'] });
     await expectTabs(application, 'Second', '[Third]');
     await application.item('Fourth').click();
     await expectTabs(application, '[Fourth]', 'Third');
@@ -80,7 +80,7 @@ startWithNotes('the note fills the window with and without the strip', async ({ 
     });
   expect(await getEdges()).toEqual([0, 0, 0]);
 
-  await application.item('Second').click({ modifiers: ['Control'] });
+  await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
   await expectTabs(application, 'First', '[Second]');
   const [top, ...bottoms] = await getEdges();
   expect(top).toBeGreaterThan(30);
@@ -126,7 +126,7 @@ startWithNotes('a tab returns to the same place of its note', async ({ applicati
     page
       .getByText('Line 150', { exact: true })
       .evaluate((element) => element.getBoundingClientRect().top);
-  await application.item('Second').click({ modifiers: ['Control'] });
+  await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
   await application.press('Control+1');
   await page.getByText('Line 150', { exact: true }).scrollIntoViewIfNeeded();
   await page.getByText('Line 150', { exact: true }).dblclick({ position: { x: 5, y: 8 } });
@@ -161,8 +161,8 @@ startWithNotes('a tab returns to the same place of its note', async ({ applicati
 startWithNotes(
   'tabs are moved with the mouse and stay after a restart',
   async ({ application, startApplication }) => {
-    await application.item('Second').click({ modifiers: ['Control'] });
-    await application.item('Third').click({ modifiers: ['Control'] });
+    await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
+    await application.item('Third').click({ modifiers: ['ControlOrMeta'] });
     await application.tab('Third').hover();
     await application.page.mouse.down();
     await application.tab('First').hover({ position: { x: 5, y: 10 } });
@@ -189,8 +189,8 @@ startWithNotes(
 );
 
 startWithNotes('the strip works with the keyboard and the menu', async ({ application }) => {
-  await application.item('Second').click({ modifiers: ['Control'] });
-  await application.item('Third').click({ modifiers: ['Control'] });
+  await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
+  await application.item('Third').click({ modifiers: ['ControlOrMeta'] });
   await application.tab('Third').focus();
   await application.press('ArrowLeft');
   await expect(application.tab('Second')).toBeFocused();
@@ -217,7 +217,7 @@ startWithNotes('the strip works with the keyboard and the menu', async ({ applic
 startWithNotes(
   'a search result opens in the temporary tab or in its own',
   async ({ application }) => {
-    await application.item('Second').click({ modifiers: ['Control'] });
+    await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
     await application.press('Control+f');
     await application.type('Four');
     await application.press('ArrowDown', 'Enter');
@@ -234,8 +234,8 @@ startWithNotes(
   'tabs follow renamed, deleted and changed notes',
   async ({ application, testFolders }) => {
     const { libraryPath } = testFolders;
-    await application.item('Second').click({ modifiers: ['Control'] });
-    await application.item('Third').click({ modifiers: ['Control'] });
+    await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
+    await application.item('Third').click({ modifiers: ['ControlOrMeta'] });
     await application.press('F2');
     await expect(application.nameInput).toBeFocused();
     await application.type('Renamed');
@@ -264,7 +264,7 @@ startWithNotes(
 startWithNotes('another library starts with its own tabs', async ({ application, testFolders }) => {
   const otherPath = path.join(testFolders.rootPath, 'other');
   await writeLibrary(otherPath, [{ id: 'eeeeeeee', name: 'Other', text: 'Other text\n' }], 'Home');
-  await application.item('Second').click({ modifiers: ['Control'] });
+  await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
   await application.press('Enter');
   await application.type('!');
   await application.answerOpenDialog(otherPath);

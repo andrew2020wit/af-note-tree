@@ -53,7 +53,7 @@
           [id]="getResultId(i)"
           [class.name-result]="result.kind === 'name'"
           [attr.aria-selected]="i === selectedIndex()"
-          (click)="openResult(i, $event.ctrlKey)"
+          (click)="openResult(i, $event.ctrlKey || $event.metaKey)"
           (auxclick)="openInOwnTab($event, i)"
         >
           @if (result.kind === 'node' && result.parentTexts.length > 0) {
