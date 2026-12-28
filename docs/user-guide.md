@@ -1,6 +1,6 @@
 # AF Note Tree: user guide
 
-> This guide is for version 1.4.1 for Windows.
+> This guide is for version 1.4.1 for Windows. Later versions are for Linux and macOS too.
 > In other languages: [Українська](user-guide.uk.md), [Русский](user-guide.ru.md).
 > There is also a short [video guide](video-guide.mp4).
 
@@ -19,9 +19,17 @@ There are no headings as a separate element: a parent node serves as a heading.
 
 ## Installation
 
-Download the file “AF-Note-Tree-Setup-1.4.1.exe” from the [releases page](https://github.com/andrew2020wit/af-note-tree/releases),
-run it and choose a folder for the program. The installer is not signed, so Windows may warn you about
-an unknown publisher.
+Download the file for your system from the [releases page](https://github.com/andrew2020wit/af-note-tree/releases):
+
+- **Windows**: “AF-Note-Tree-Setup-1.4.1.exe”. Run it and choose a folder for the program. The installer
+  is not signed, so Windows may warn you about an unknown publisher.
+- **Linux**, after version 1.4.1: the file “.deb” for Debian, Ubuntu and similar systems, or the file
+  “.AppImage” for the others. Allow the AppImage to run as a program, then start it: it needs no
+  installation.
+- **macOS**, after version 1.4.1: the file with “arm64” for Apple silicon, or with “x64” for Intel. Open
+  it and drag the application to the Applications folder. The application is not signed by a known
+  developer, so macOS does not open it at first. Try to open it once, then press “Open Anyway” in System
+  Settings, Privacy & Security.
 
 The history of changes needs [git](https://git-scm.com). Your name and email must be set in it. If
 they are not, the application will show you the commands when you do a full save.
@@ -358,4 +366,6 @@ starts with the default settings, tells you about it and keeps a copy of the dam
 - Notes contain only text: no pictures, formatting or tables.
 - The application is designed for small notes. The guideline is up to 1000 notes in a library and up to
   1000 nodes in a note. This is not a hard limit.
-- The application works on Windows.
+- The mark with the keyboard language works only on Windows.
+- On macOS the shortcuts use Ctrl as well, not Cmd. Only the usual actions of the menu, such as copying
+  and pasting, use Cmd. macOS may take some keys for itself, for example Ctrl+Up.

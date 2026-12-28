@@ -765,8 +765,14 @@ contrast of the text is too low.
   dependency on Angular, Electron or the DOM. Do not use ProseMirror, Lexical or
   similar editor frameworks.
 - CSS cannot set cursor thickness, so the application draws the cursor itself.
-- Windows gets an installer for the current user. It is not signed. The licenses of the
-  application, Electron, Chromium and the bundled packages are in the folder of the program.
+- Windows gets an installer for the current user. Linux gets an AppImage and a `.deb` package, for x64.
+  macOS gets a disk image for Apple silicon and another one for Intel. None of them is signed with a
+  certificate. The program for macOS has a signature without an identity, because Apple silicon does not
+  start programs without any. The licenses of the application, Electron, Chromium and the bundled
+  packages are in the folder of the program.
+- On macOS the application has a menu, because Cmd+C, Cmd+V and Cmd+Q work only through it. The menu
+  cannot reload the page: that would lose the text that is not written yet. All other shortcuts use Ctrl,
+  as on other systems. On Windows and Linux there is no menu.
 - The icon is drawn in `build/icon.svg` and, for sizes up to 40 pixels, in
   `build/icon-small.svg`. It is the sign of the start screen.
 

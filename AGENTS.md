@@ -57,7 +57,8 @@ Stack: Electron, TypeScript, Angular, system git.
 - `video`: script that records the video guide with the packaged application, see
   [video/scenario.md](video/scenario.md). All words of the video are in `texts.ts`, apart from the scenes.
 - `build`: sources of the icon and the icon itself, for electron-builder.
-- `.github/workflows/release.yml`: builds and publishes a release on GitHub, for Windows only.
+- `.github/workflows/release.yml`: builds and publishes a release on GitHub, for Windows, Linux and
+  macOS.
 
 ## Commands
 
@@ -68,17 +69,17 @@ Stack: Electron, TypeScript, Angular, system git.
 - `npm run test:e2e`: package the application and run the end-to-end tests. Windows of the
   application appear on the screen meanwhile. `npx playwright test <file>` runs them again
   without packaging.
-- `npm run package`: build the Windows installer into `release/`. `npm run package:folder` makes
+- `npm run package`: build the installers for the current system into `release/`. `npm run package:folder` makes
   only the folder with the program.
 - `npm run record:video`: record the video guide into `video/output/`, which git ignores. Needs `ffmpeg`
   and a program made by `npm run package:folder`. Windows of the application appear meanwhile.
-- `npm run build:icon`: make `build/icon.ico` after a change of its sources.
+- `npm run build:icon`: make `build/icon.ico` and `build/icon.png` after a change of its sources.
 
 ## Releases
 
 A pushed tag `v<version>` starts the workflow `release.yml`. It runs all checks and end-to-end tests,
-builds the installer and publishes a GitHub release with it. The tag must match the version in
-`package.json`. A manual run builds the installer without a release, to test the workflow. Push a tag
+builds the installers and publishes a GitHub release with them. The tag must match the version in
+`package.json`. A manual run builds the installers without a release, to test the workflow. Push a tag
 only when the project owner asks for a release.
 
 ## Working rules

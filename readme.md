@@ -3,7 +3,7 @@
 A desktop application for text notes organized as a tree, where each note is itself a
 tree of short text lines. Notes are stored as plain text files with git history.
 
-**Status:** version 1.4.1 for Windows. Installers are on the [releases page](https://github.com/andrew2020wit/af-note-tree/releases).
+**Status:** version 1.4.1 for Windows. Later versions are for Linux and macOS too. Installers are on the [releases page](https://github.com/andrew2020wit/af-note-tree/releases).
 
 ## Documentation
 
@@ -22,8 +22,8 @@ Requires Node.js 24.15+ or 26+, and git.
 npm install
 npm start          # run in development mode
 npm run check      # type checks, linter, formatting, tests
-npm run test:e2e   # end-to-end tests of the packaged application (Windows)
-npm run package    # build the Windows installer into release/
+npm run test:e2e   # end-to-end tests of the packaged application
+npm run package    # build the installers for the current system into release/
 ```
 
 ## License

@@ -16,6 +16,10 @@ extraFiles:
   - from: dist/renderer/3rdpartylicenses.txt
     to: LICENSES.packages.txt
 npmRebuild: false
+toolsets:
+  # The default one makes an AppImage that needs FUSE 2, which new systems do not have, and always
+  # starts it without the sandbox.
+  appimage: 1.0.3
 win:
   target: nsis
   # Made from build/icon.svg and build/icon-small.svg by `npm run build:icon`.
@@ -26,3 +30,28 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: build/icon.png
+  category: Office
+  artifactName: AF-Note-Tree-${version}-${arch}.${ext}
+  # Otherwise the package needs an email of the author.
+  maintainer: Andrew Faurash
+deb:
+  recommends:
+    - git
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  icon: build/icon.png
+  category: public.app-category.productivity
+  artifactName: AF-Note-Tree-${version}-${arch}.${ext}
+  # There is no certificate. Computers with Apple silicon start only signed programs, and a signature
+  # without an identity is enough for them. It does not work with the hardened runtime.
+  identity: '-'
+  hardenedRuntime: false

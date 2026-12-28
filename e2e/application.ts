@@ -14,7 +14,19 @@ import {
 import type { LocalState, Settings } from '../src/shared/settings.ts';
 import { bookId, writeLibrary } from './library-files.ts';
 
-const executablePath = path.resolve('release/win-unpacked/AF Note Tree.exe');
+const executablePath = path.resolve('release', findExecutable());
+
+/** Where electron-builder puts the program for this computer. */
+function findExecutable(): string {
+  switch (process.platform) {
+    case 'win32':
+      return 'win-unpacked/AF Note Tree.exe';
+    case 'darwin':
+      return `${process.arch === 'arm64' ? 'mac-arm64' : 'mac'}/AF Note Tree.app/Contents/MacOS/AF Note Tree`;
+    default:
+      return 'linux-unpacked/af-note-tree';
+  }
+}
 
 /** Folders of one test. The settings and the libraries of the user are never touched. */
 export class TestFolders {

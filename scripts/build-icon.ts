@@ -10,8 +10,11 @@ const headerSize = 6;
 const directoryEntrySize = 16;
 const bitmapHeaderSize = 40;
 
-/** Programs that make installers understand PNG only in this size. */
+/** Programs that make installers understand PNG only from this size. */
 const pngSize = 256;
+
+/** The largest size that macOS uses. The packager makes the other sizes for macOS and Linux. */
+const commonIconSize = 1024;
 
 interface IconImage {
   size: number;
@@ -43,7 +46,7 @@ async function renderImage(
 
   return {
     size,
-    data: size === pngSize ? Buffer.from(png, 'base64') : createBitmap(Buffer.from(pixels), size),
+    data: size >= pngSize ? Buffer.from(png, 'base64') : createBitmap(Buffer.from(pixels), size),
   };
 }
 
@@ -113,6 +116,9 @@ async function buildIcon(): Promise<void> {
   }
 
   await fs.writeFile('build/icon.ico', createIcon(images));
+
+  const commonIcon = await renderImage(browserWindow, 'build/icon.svg', commonIconSize);
+  await fs.writeFile('build/icon.png', commonIcon.data);
 }
 
 buildIcon()

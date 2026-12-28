@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import { expect, test, type TestApplication } from './application.ts';
 import { bookId, writeLibrary } from './library-files.ts';
 
+test.skip(process.platform !== 'win32', 'Only Windows tells the language of the keyboard');
+
 const layouts = { en: 0x0409_0409, ru: 0x0419_0419, uk: 0x0422_0422 };
 
 /**
