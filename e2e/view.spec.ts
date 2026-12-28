@@ -88,9 +88,10 @@ test('settings apply at once and stay after a restart', async ({
 
   // The list comes from the system a moment after the panel is opened.
   const fontList = page.getByRole('combobox', { name: 'Font' });
-  await expect(fontList.locator('option', { hasText: /^\s*Consolas\s*$/ })).toHaveCount(1);
-  await fontList.selectOption('Consolas');
-  await expect.poll(() => getStyle('font-family')).toContain('Consolas');
+  // Every system has its own fonts, so any of them will do. The first option is the default.
+  const fontFamily = await fontList.locator('option:not([value=""])').last().getAttribute('value');
+  await fontList.selectOption(fontFamily);
+  await expect.poll(() => getStyle('font-family')).toContain(fontFamily);
 
   await page.getByRole('spinbutton', { name: 'Size' }).fill('22');
   await expect.poll(() => getStyle('font-size')).toBe('22px');
@@ -109,7 +110,7 @@ test('settings apply at once and stay after a restart', async ({
 
   expect(await testFolders.readSettings()).toMatchObject({
     appearance: 'dark',
-    fontFamily: 'Consolas',
+    fontFamily,
     fontSize: 22,
     cursorThickness: 2,
     darkColors: { text: '#ff8800', background: null, cursor: null },

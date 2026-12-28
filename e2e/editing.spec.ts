@@ -3,6 +3,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './application.ts';
 import { readNote } from './library-files.ts';
 
+/** Copied text has the line breaks of the system. */
+const lineBreak = process.platform === 'win32' ? '\r\n' : '\n';
+
 /** A paste event with its own data. The clipboard of the user stays as it is. */
 async function paste(page: Page, text: string): Promise<void> {
   await page.evaluate((pastedText) => {
@@ -95,7 +98,7 @@ test('the cursor moves by lines, siblings, parents and children', async ({ start
 test('whole nodes are selected, copied, moved and deleted', async ({ startWithNote }) => {
   const application = await startWithNote('A\n\tB\nC\nD\n');
   await application.press('Shift+ArrowDown', 'Shift+ArrowDown');
-  expect(await copy(application.page)).toBe('A\r\n\tB\r\nC');
+  expect(await copy(application.page)).toBe(['A', '\tB', 'C'].join(lineBreak));
 
   // Typing must not replace the selected nodes.
   await application.type('x');
@@ -110,7 +113,7 @@ test('whole nodes are selected, copied, moved and deleted', async ({ startWithNo
   await application.press('Control+a');
   expect(await copy(application.page)).toBe('one line');
   await application.press('Control+a');
-  expect(await copy(application.page)).toBe('D\r\nE\r\n\tF G\r\nH\r\none line');
+  expect(await copy(application.page)).toBe(['D', 'E', '\tF G', 'H', 'one line'].join(lineBreak));
 });
 
 test('the mouse places the cursor and selects', async ({ startWithNote }) => {
@@ -121,5 +124,5 @@ test('the mouse places the cursor and selects', async ({ startWithNote }) => {
   await application.nodes.nth(0).dblclick({ position: { x: 5, y: 10 } });
   expect(await copy(application.page)).toBe('First');
   await application.nodes.nth(2).click({ modifiers: ['Shift'] });
-  expect(await copy(application.page)).toBe('First words\r\nSecond\r\nThird');
+  expect(await copy(application.page)).toBe(['First words', 'Second', 'Third'].join(lineBreak));
 });

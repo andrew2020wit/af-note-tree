@@ -11,8 +11,8 @@ import {
   writeLibrary,
 } from './library-files.ts';
 
-const readOnlyMode = 0o444;
-const writableMode = 0o666;
+const readOnlyMode = 0o555;
+const writableMode = 0o777;
 
 test('closing right after typing loses nothing, and marks survive a restart', async ({
   testFolders: { libraryPath, environment },
@@ -223,7 +223,9 @@ test('the window stays open while the text cannot be written', async ({
 }) => {
   const application = await startWithNote('First\n');
   const notePath = getNotePath(libraryPath, 'aaaaaaaa');
-  await fs.chmod(notePath, readOnlyMode);
+  // Windows does not replace a read-only file. Other systems look only at the mode of the folder.
+  const lockedPath = process.platform === 'win32' ? notePath : path.dirname(notePath);
+  await fs.chmod(lockedPath, readOnlyMode);
   await application.type(' mine');
   await expect(application.page.getByText('Could not write the note “Plan” to disk')).toBeVisible();
   await expect(application.item('Plan').getByRole('img')).toHaveAccessibleName(
@@ -239,7 +241,7 @@ test('the window stays open while the text cannot be written', async ({
 
   await application.requestClose();
   await expect(dialog).toBeVisible();
-  await fs.chmod(notePath, writableMode);
+  await fs.chmod(lockedPath, writableMode);
   const closed = application.waitUntilClosed();
   await dialog.getByRole('button', { name: 'Try again' }).click();
   await closed;

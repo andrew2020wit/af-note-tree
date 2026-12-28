@@ -6,7 +6,9 @@ export default defineConfig({
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: true,
-  workers: 4,
+  // All windows on a virtual screen of Linux share the focus: a new one takes it from the others, and
+  // that cancels a drag.
+  workers: process.platform === 'linux' ? 1 : 4,
   timeout: 30_000,
   expect: { timeout: 7000 },
   reporter: 'list',
