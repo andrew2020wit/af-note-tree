@@ -36,6 +36,8 @@ linux:
     - deb
   icon: build/icon.png
   category: Office
+  # The window finds its icon by `desktopName` in package.json, so the file must have the same name.
+  syncDesktopName: true
   artifactName: AF-Note-Tree-${version}-${arch}.${ext}
   # Otherwise the package needs an email of the author.
   maintainer: Andrew Faurash
