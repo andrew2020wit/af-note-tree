@@ -5,6 +5,8 @@ tree of short text lines. Notes are stored as plain text files with git history.
 
 **Status:** version 1.4.1 for Windows. Later versions are for Linux and macOS too. Installers are on the [releases page](https://github.com/andrew2020wit/af-note-tree/releases).
 
+The application is fully tested on Windows. On Linux and macOS it is tested only by automated tests.
+
 ## Documentation
 
 - [Video guide](docs/video-guide.mp4): a tour of the application in under two and a half minutes, with
