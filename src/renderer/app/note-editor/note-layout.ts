@@ -18,6 +18,8 @@ export interface NoteLayoutElements {
   spaceBelow: HTMLElement;
   nodeList: HTMLElement;
   cursor: HTMLElement;
+  /** Shows the suggested rest of the typed word. */
+  completion: HTMLElement;
   /** Shows the language of the keyboard near the cursor. */
   languageMarker: HTMLElement;
   /** Shows where a dragged selection would land. */
@@ -153,9 +155,20 @@ export class NoteLayout {
     style.height = `${alignToPixels(cursorRect.bottom - cursorRect.top)}px`;
     style.transform = `translate(${left - listRect.left}px, ${top - listRect.top}px)`;
 
+    if (!this.elements.completion.hidden) {
+      this.placeCompletion(cursorRect);
+    }
+
     if (!this.elements.languageMarker.hidden) {
       this.placeLanguageMarker(textElement, cursorRect);
     }
+  }
+
+  /** Whether the user can see the suggested rest of the word. There may be no space for it. */
+  isCompletionVisible(): boolean {
+    const { hidden, style } = this.elements.completion;
+
+    return !hidden && style.visibility !== 'hidden';
   }
 
   showDropPlace(dropPlace: DropPlace | null, { nodes }: EditorState): void {
@@ -197,6 +210,17 @@ export class NoteLayout {
     );
 
     return this.getNodeRect(nodeIndex ?? activeNodeIndex);
+  }
+
+  /** Right after the typed letters, on the same line. */
+  private placeCompletion({ left, top, bottom }: CursorRect): void {
+    const { completion, nodeList, scrollArea } = this.elements;
+    const { width, height } = completion.getBoundingClientRect();
+    const listRect = nodeList.getBoundingClientRect();
+    const areaRight = scrollArea.getBoundingClientRect().left + scrollArea.clientWidth;
+    completion.style.left = `${left - listRect.left}px`;
+    completion.style.top = `${(top + bottom - height) / 2 - listRect.top}px`;
+    completion.style.visibility = left + width > areaRight ? 'hidden' : '';
   }
 
   /**

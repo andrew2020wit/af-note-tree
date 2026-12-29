@@ -35,6 +35,7 @@ describe('parseSettings', () => {
       isFocusModeEnabled: true,
       isLanguageMarkerEnabled: false,
       languageMarkerSeconds: 10,
+      isWordCompletionEnabled: false,
     };
 
     expect(parseSettings(settings)).toEqual(settings);
@@ -52,6 +53,7 @@ describe('parseSettings', () => {
       isFocusModeEnabled: 1,
       isLanguageMarkerEnabled: 'no',
       languageMarkerSeconds: '10',
+      isWordCompletionEnabled: 'yes',
       unknownField: true,
     };
 

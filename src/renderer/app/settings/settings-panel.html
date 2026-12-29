@@ -237,6 +237,22 @@
       </app-setting-row>
     }
 
+    <div class="switch-row">
+      <label for="word-completion">Word completion</label>
+      <input
+        id="word-completion"
+        type="checkbox"
+        role="switch"
+        aria-describedby="word-completion-hint"
+        [checked]="settings().isWordCompletionEnabled"
+        #wordCompletion
+        (change)="change({ isWordCompletionEnabled: wordCompletion.checked })"
+      />
+    </div>
+    <p class="hint" id="word-completion-hint">
+      Suggests words of the current book while you type. Tab accepts.
+    </p>
+
     <app-setting-row
       label="Autosave after"
       controlId="autosave-delay"

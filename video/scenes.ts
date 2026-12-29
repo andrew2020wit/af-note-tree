@@ -19,9 +19,13 @@ const libraryFolderName = 'My notes';
 
 /**
  * The same for both parts. The marker would show the keyboard of whoever records the video, and it
- * appears after a real pause, not after a pause of the video.
+ * appears after a real pause, not after a pause of the video. The scenario does not have suggested words.
  */
-const settings = { appearance: 'light', isLanguageMarkerEnabled: false } as const;
+const settings = {
+  appearance: 'light',
+  isLanguageMarkerEnabled: false,
+  isWordCompletionEnabled: false,
+} as const;
 
 /** An empty library: the first note is written from the beginning. */
 export async function recordFirstSteps(

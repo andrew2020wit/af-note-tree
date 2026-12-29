@@ -48,6 +48,7 @@ const settingParsers: FieldParsers<Settings> = {
   isFocusModeEnabled: parseBoolean,
   isLanguageMarkerEnabled: parseBoolean,
   languageMarkerSeconds: numberWithin(settingLimits.languageMarkerSeconds),
+  isWordCompletionEnabled: parseBoolean,
 };
 
 const windowStateParsers: FieldParsers<WindowState> = {

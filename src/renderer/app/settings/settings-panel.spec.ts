@@ -139,6 +139,13 @@ describe('SettingsPanel', () => {
     expect(fakeBridge.settings.isLanguageMarkerEnabled).toBe(false);
   });
 
+  it('switches the completion of words', () => {
+    expect(getField('word-completion').checked).toBe(true);
+    getField('word-completion').click();
+
+    expect(fakeBridge.settings.isWordCompletionEnabled).toBe(false);
+  });
+
   it('switches the appearance and focus mode', () => {
     element.querySelector<HTMLInputElement>('[value="dark"]')!.click();
     getField('focus-mode').click();

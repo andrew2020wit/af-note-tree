@@ -65,6 +65,14 @@
       }
 
       <div #cursor class="cursor" [hidden]="!isCursorShown()"></div>
+      <!-- A screen reader would read it after every letter, together with the letter itself. -->
+      <div
+        #completion
+        class="completion"
+        aria-hidden="true"
+        [hidden]="shownCompletion() === null"
+        [textContent]="shownCompletion()"
+      ></div>
       <!-- A screen reader tells about a switch of the keyboard by itself. -->
       <div
         #languageMarker

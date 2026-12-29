@@ -7,6 +7,7 @@ import { APPLICATION_BRIDGE } from '../application-bridge.token';
 import { FakeApplicationBridge } from '../testing/fake-application-bridge';
 import { SettingsState } from '../settings/settings-state';
 import { addLayoutStubs } from '../testing/layout-stubs';
+import { BookWords } from '../word-completion/book-words';
 import { NoteEditorView } from './note-editor-view';
 import { OpenNote } from './open-note';
 
@@ -398,6 +399,135 @@ describe('NoteEditorView', () => {
       await TestBed.inject(SettingsState).change({ isLanguageMarkerEnabled: false });
       TestBed.tick();
       expect(getMarker()).toBeNull();
+    });
+  });
+
+  describe('completion of words', () => {
+    function getCompletion(): string | null {
+      const completion = getElement().querySelector<HTMLElement>('.completion');
+
+      return completion === null || completion.hidden ? null : completion.textContent;
+    }
+
+    beforeEach(() => {
+      vi.spyOn(TestBed.inject(BookWords), 'findCompletion').mockImplementation(
+        (_note, typedWord) =>
+          'настройк'.startsWith(typedWord) && typedWord.length >= 3
+            ? 'настройк'.slice(typedWord.length) || null
+            : null,
+      );
+      getActiveElement().dispatchEvent(new Event('focusin', { bubbles: true }));
+      type(' нас');
+    });
+
+    it('is accepted with Tab as one undo step', () => {
+      expect(getCompletion()).toBe('тройк');
+      expect(press('Tab').defaultPrevented).toBe(true);
+      expect(describeState(note.state())).toEqual(['A', '\tB настройк|', 'C']);
+      expect(getPageLines()).toEqual(['A', 'B настройк', 'C']);
+      expect(getCompletion()).toBeNull();
+
+      press('z', { ctrlKey: true });
+      expect(describeState(note.state())).toEqual(['A', '\tB нас|', 'C']);
+      expect(getCompletion()).toBeNull();
+    });
+
+    it('follows the typed letters', () => {
+      type('т');
+      expect(getCompletion()).toBe('ройк');
+      type('а');
+      expect(getCompletion()).toBeNull();
+    });
+
+    it('leaves Tab to the depth of the node when there is nothing to accept', () => {
+      press('Enter');
+      type('x');
+      press('Tab');
+      expect(describeState(note.state())).toEqual(['A', '\tB нас', '\t\tx|', 'C']);
+    });
+
+    it('never takes Shift+Tab', () => {
+      press('Tab', { shiftKey: true });
+      expect(describeState(note.state())).toEqual(['A', 'B нас|', 'C']);
+      expect(getCompletion()).toBeNull();
+    });
+
+    it('disappears when the cursor moves, and does not come back with it', () => {
+      press('Home');
+      expect(getCompletion()).toBeNull();
+      press('End');
+      expect(getCompletion()).toBeNull();
+      press('Tab');
+      expect(note.text()).toBe('A\n\tB нас\nC\n');
+    });
+
+    it('does not appear after deleting letters', () => {
+      type('т');
+      const activeElement = getActiveElement();
+      activeElement.textContent = 'B нас';
+      type('');
+      expect(describeState(note.state())).toEqual(['A', '\tB нас|', 'C']);
+      expect(getCompletion()).toBeNull();
+    });
+
+    it('is hidden with Escape until the end of the word', () => {
+      expect(press('Escape').defaultPrevented).toBe(true);
+      expect(getCompletion()).toBeNull();
+      type('т');
+      expect(getCompletion()).toBeNull();
+
+      type(' нас');
+      expect(getCompletion()).toBe('тройк');
+    });
+
+    it('is not shown inside the text', () => {
+      const activeElement = getActiveElement();
+      activeElement.textContent = 'настр B';
+      document.getSelection()?.collapse(activeElement.firstChild, 5);
+      activeElement.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(getCompletion()).toBeNull();
+    });
+
+    it('waits for the end of the input method', () => {
+      getActiveElement().dispatchEvent(new Event('compositionstart', { bubbles: true }));
+      TestBed.tick();
+      expect(getCompletion()).toBeNull();
+      type('т');
+      expect(getCompletion()).toBeNull();
+      type('р', 'compositionend');
+      expect(getCompletion()).toBe('ойк');
+    });
+
+    it('is hidden without the focus', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      getActiveElement().dispatchEvent(new Event('focusout', { bubbles: true }));
+      await Promise.resolve();
+      TestBed.tick();
+      expect(getCompletion()).toBeNull();
+    });
+
+    it('takes the place of the language marker', () => {
+      fakeBridge.switchKeyboard('uk');
+      TestBed.tick();
+      const marker = getElement().querySelector<HTMLElement>('.language-marker')!;
+      expect(marker.hidden).toBe(true);
+
+      press('Escape');
+      expect(marker.hidden).toBe(false);
+    });
+
+    it('gives Tab back when there is no space to show it', () => {
+      press('Home');
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 100, 20),
+      );
+      press('End');
+      type('т');
+      expect(getElement().querySelector<HTMLElement>('.completion')!.style.visibility).toBe(
+        'hidden',
+      );
+      press('Tab');
+      expect(note.text()).toBe('A\n\tB наст\nC\n');
     });
   });
 

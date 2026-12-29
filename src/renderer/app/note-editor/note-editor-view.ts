@@ -17,6 +17,7 @@ import {
 import {
   deleteSelection,
   type EditorState,
+  findLastWord,
   findVisibleNodeIndexes,
   getActiveNode,
   getSelectedNodeRange,
@@ -31,6 +32,7 @@ import { NoteAppearance } from '../appearance/note-appearance';
 import { getShortcut } from '../keyboard';
 import { KeyboardLanguage } from '../keyboard-language/keyboard-language';
 import { SettingsState } from '../settings/settings-state';
+import { BookWords } from '../word-completion/book-words';
 import { type CursorDetails, CursorNavigation } from './cursor-navigation';
 import { findShortcutCommand, type VisibilityCommand } from './editor-shortcuts';
 import { MouseSelection } from './mouse-selection';
@@ -45,6 +47,19 @@ import { TypingPause } from './typing-pause';
 interface ComposedNode {
   note: OpenNote;
   nodeIndex: number;
+}
+
+/** The rest of the word that the user is typing. */
+interface Completion {
+  text: string;
+  /** Valid only for this state, so any other change removes the suggestion. */
+  state: EditorState;
+}
+
+/** A word for which the user does not want suggestions. */
+interface DismissedWord {
+  nodeId: number;
+  start: number;
 }
 
 const noNodes: Range = { start: 0, end: 0 };
@@ -76,6 +91,7 @@ export class NoteEditorView {
 
   private readonly applicationRef = inject(ApplicationRef);
   private readonly keyboardLanguage = inject(KeyboardLanguage);
+  private readonly bookWords = inject(BookWords);
   private readonly shownPlaces = inject(ShownPlaces);
   private readonly scrollArea = viewChild.required<ElementRef<HTMLElement>>('scrollArea');
   private readonly scrollBarSurface =
@@ -85,6 +101,7 @@ export class NoteEditorView {
   private readonly spaceBelow = viewChild.required<ElementRef<HTMLElement>>('spaceBelow');
   private readonly nodeListElement = viewChild.required<ElementRef<HTMLElement>>('nodeList');
   private readonly cursorElement = viewChild.required<ElementRef<HTMLElement>>('cursor');
+  private readonly completionElement = viewChild.required<ElementRef<HTMLElement>>('completion');
   private readonly languageMarker = viewChild.required<ElementRef<HTMLElement>>('languageMarker');
   private readonly dropMark = viewChild.required<ElementRef<HTMLElement>>('dropMark');
   protected readonly layout = computed(
@@ -98,6 +115,7 @@ export class NoteEditorView {
           spaceBelow: this.spaceBelow().nativeElement,
           nodeList: this.nodeListElement().nativeElement,
           cursor: this.cursorElement().nativeElement,
+          completion: this.completionElement().nativeElement,
           languageMarker: this.languageMarker().nativeElement,
           dropMark: this.dropMark().nativeElement,
         },
@@ -109,6 +127,8 @@ export class NoteEditorView {
   private readonly cursorDetails = signal<(CursorDetails & { state: EditorState }) | null>(null);
   /** The node with unfinished text of an input method. The state does not have it yet. */
   private composedNode: ComposedNode | null = null;
+  private readonly completion = signal<Completion | null>(null);
+  private dismissedWord: DismissedWord | null = null;
 
   protected readonly settings = inject(SettingsState).settings;
   private readonly noteAppearance = inject(NoteAppearance);
@@ -142,9 +162,20 @@ export class NoteEditorView {
     computed(() => this.settings().languageMarkerSeconds),
   );
 
+  /** `null` when there is nothing to suggest. */
+  protected readonly shownCompletion = computed(() => {
+    const completion = this.completion();
+
+    return completion?.state === this.state() && this.isFocused() ? completion.text : null;
+  });
+
   /** `null` hides the marker. */
   protected readonly shownLanguage = computed(() =>
-    this.typingPause.isActive() && this.isCursorShown() && this.isFocused() && !this.isDragging()
+    this.typingPause.isActive() &&
+    this.isCursorShown() &&
+    this.isFocused() &&
+    !this.isDragging() &&
+    this.shownCompletion() === null
       ? this.keyboardLanguage.shownLanguage()
       : null,
   );
@@ -219,7 +250,18 @@ export class NoteEditorView {
     });
 
     effect(() => {
+      const completion = this.completion();
+
+      // Undo brings back the same state, but the suggestion must not come back with it.
+      if (completion && completion.state !== this.state()) {
+        this.completion.set(null);
+      }
+    });
+
+    effect(() => {
       this.note();
+      // Ids of nodes are the same in every note.
+      this.dismissedWord = null;
       // The mouse was working with another note.
       untracked(() => this.stopMouse());
     });
@@ -319,7 +361,9 @@ export class NoteEditorView {
 
     this.prepareForInput();
 
-    if (this.handleShortcut(getShortcut(event))) {
+    const shortcut = getShortcut(event);
+
+    if (this.handleCompletionShortcut(shortcut) || this.handleShortcut(shortcut)) {
       event.preventDefault();
     } else {
       // The browser reports a moved selection a frame later. Our cursor must not lag behind.
@@ -353,6 +397,7 @@ export class NoteEditorView {
   /** The state gets the text when the input method has finished with it. */
   protected startComposition(): void {
     this.composedNode = { note: this.note(), nodeIndex: this.state().activeNodeIndex };
+    this.completion.set(null);
   }
 
   protected finishComposition(): void {
@@ -499,12 +544,65 @@ export class NoteEditorView {
     const textElement = this.getActiveTextElement();
     const text = readText(textElement);
     const offsets = readSelection(textElement);
+    const previousLength = getActiveNode(this.state()).text.length;
     this.note().typeText(
       text,
       offsets?.anchorOffset ?? text.length,
       offsets?.focusOffset ?? text.length,
     );
+    this.suggestCompletion(text.length > previousLength);
     this.render();
+  }
+
+  private suggestCompletion(isTextAdded: boolean): void {
+    const state = this.state();
+    const { id: nodeId, text } = getActiveNode(state);
+    const { selection } = state;
+    const isAtEnd =
+      selection.kind === 'text' &&
+      selection.anchorOffset === text.length &&
+      selection.focusOffset === text.length;
+    const typedWord = isAtEnd ? findLastWord(text) : null;
+    let completionText: string | null = null;
+
+    if (typedWord === null) {
+      this.dismissedWord = null;
+    } else if (isTextAdded && !this.isDismissed(nodeId, text.length - typedWord.length)) {
+      completionText = this.bookWords.findCompletion(this.note(), typedWord);
+    }
+
+    this.completion.set(completionText === null ? null : { text: completionText, state });
+  }
+
+  private isDismissed(nodeId: number, wordStart: number): boolean {
+    const { dismissedWord } = this;
+
+    return dismissedWord?.nodeId === nodeId && dismissedWord.start === wordStart;
+  }
+
+  /** Works only with a suggestion that the user sees. Otherwise the keys have their usual meaning. */
+  private handleCompletionShortcut(shortcut: string): boolean {
+    const completionText = this.shownCompletion();
+
+    if (completionText === null || !this.layout().isCompletionVisible()) {
+      return false;
+    }
+
+    switch (shortcut) {
+      case 'Tab':
+        this.run((state) => pasteText(state, completionText));
+        return true;
+      case 'Escape': {
+        const { id: nodeId, text } = getActiveNode(this.state());
+        const start = text.length - (findLastWord(text)?.length ?? 0);
+        this.dismissedWord = { nodeId, start };
+        this.completion.set(null);
+        this.applicationRef.tick();
+        return true;
+      }
+      default:
+        return false;
+    }
   }
 
   /** Returns `false` to leave the key to the browser. */

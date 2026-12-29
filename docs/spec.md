@@ -324,7 +324,7 @@ Key bindings are fixed in v1.
 | Enter in an empty node | Nothing, unless the node has children: then as at the end. |
 | Backspace at the start | Merge the node with the previous one. |
 | Delete at the end | Merge the next node into this one, with its children. |
-| Tab | Make the node a child of its previous sibling. Does nothing without one. |
+| Tab | Accept the [suggested end of the word](#58-word-completion) while there is one. Otherwise make the node a child of its previous sibling. Does nothing without one. |
 | Shift+Tab | Reverse of Tab: move the node one level up, right after its parent. |
 | Up / Down | Move by visible lines, within a node and between nodes. |
 | Page Up / Page Down | Move by the height of the window. |
@@ -335,7 +335,7 @@ Key bindings are fixed in v1.
 | Alt+Left / Alt+Right | Move to the parent / first child. |
 | Shift with any key that moves the cursor | Extend the selection. |
 | Ctrl+A | Select the text of the node. When it is selected already, select all nodes. |
-| Escape | Leave the selection of nodes and return to the active node. |
+| Escape | Hide the suggested end of the word. Leave the selection of nodes and return to the active node. |
 | Ctrl+Z | Undo. |
 | Ctrl+Y, Ctrl+Shift+Z | Redo. |
 | F8 | Switch focus mode on or off. Works everywhere in the window. |
@@ -499,6 +499,55 @@ typed before the first letter.
 
 How the language is found is described in [Technology](#91-language-of-the-keyboard).
 
+### 5.8 Word completion
+
+While the user types a word, the rest of it is suggested in a pale color to the right of the cursor. Tab
+accepts the suggestion.
+
+**Words** come from the current book only: from the texts of all its notes, including text that is not on
+disk yet, and from their names. Words of different books are never mixed. Nothing is stored: the words
+are counted again after a start. A word consists of letters, and may have apostrophes inside. Words with
+digits are left out, because they are often parts of passwords and keys. The word being typed does not
+count.
+
+**What is suggested.** Many languages change the ends of words, and the right ending is hard to guess.
+So the common part of the forms comes first, and the user types the ending:
+
+1. Take the words of the book that begin with the typed letters, regardless of the case.
+2. Put together the words that have the same beginning of 4 letters or more and differ only in the
+   last 3 letters or less.
+3. Take the group that occurs most often in the book, and suggest its common beginning. If there is only
+   one form, this is the whole word.
+
+- At least 3 letters must be typed, and the suggestion must add at least 2.
+- There is no suggestion when the typed letters are already a word of the book, or when the group has less
+  than 30 % of all occurrences of the words from step 1.
+- The typed letters are never changed. The added ones are written as they are in the book most often,
+  or in capitals when all typed letters are capitals.
+
+This is not a real analysis of words, so the suggested part is sometimes longer or shorter than the
+root. Simulated on the Russian user guide, 47 % of the suggestions are right, compared with 24 % when the
+most frequent whole word is suggested, and Tab saves 16 % of key presses. A suggestion remains after
+0.5 % of finished words, so it rarely takes Tab away from changing the depth.
+
+**When it is shown.**
+
+- It appears only after a letter is typed at the end of the text of a node. It disappears when the
+  cursor moves, and after any other change, for example Backspace or undo. So Tab changes the depth, as
+  always, when the user has just come to a node.
+- Escape hides it until the end of the word. Shift+Tab always changes the depth.
+- An accepted suggestion is one undo step: Ctrl+Z returns the letters that were typed.
+- It never moves the text and takes no mouse events. If it does not fit into the window, it is not shown,
+  and Tab changes the depth.
+- It is hidden while the text of the note does not have the focus, and during unfinished text of an input
+  method. The language marker is hidden while there is a suggestion.
+- It is on by default and is switched off in the settings.
+
+The words are counted in the background in small portions after a note of another book is opened. Until
+this is finished, only the words counted so far are suggested. Then only the changed nodes are counted
+again. Measured on a book of 1000 notes with a note of 1000 nodes open: a letter takes 3 to 4 ms, the same as
+without suggestions, also while the words are being counted.
+
 ## 6. Interface
 
 - **Left panel:** the tree of books and notes. Above it is a toolbar with save,
@@ -508,7 +557,7 @@ How the language is found is described in [Technology](#91-language-of-the-keybo
 - **Main area on the right:** viewing and editing the current note.
 - **Tabs:** a strip above the main area with notes that the user keeps at hand.
 
-The interface is in English.
+The interface is in English. The title bar has the name of the application and its version.
 
 **Appearance.** There is a light and a dark appearance. By default the application follows the
 system, and the user can choose one of them in the settings. The title bar of the window follows it
@@ -531,6 +580,7 @@ number of its notes.
 | Right | Expand the item. On an expanded one, go to its first child. |
 | Left | Collapse the item. On a collapsed one, go to its parent. |
 | Enter | Go to the text of the note. Expand or collapse a book. |
+| Tab | Go to the text of the note, to the last place of the cursor. From a book, go to the next control of the window. |
 | Ctrl+Enter | Open the note in [its own tab](#62-tabs) and go to its text. |
 | Ctrl+S | Full save. |
 | Ctrl+N | Create a note after the selected one, or at the end of the selected book. |
@@ -552,8 +602,8 @@ number of its notes.
   renaming and deleting.
 - A new book or note gets a default name, and its name is edited at once. Enter or a
   click outside accepts the name, Escape keeps the old one, and so does an empty name.
-- Enter after the name of a new note goes to its text. After the name of a book, and after renaming,
-  the focus returns to the tree.
+- Tab after the name of a note goes to its text, and so does Enter after the name of a new note. After
+  the name of a book, and after renaming, Enter returns the focus to the tree.
 - A shortcut that works everywhere accepts the name that is being typed.
 - A key pressed right after a shortcut never gets into the note that had the focus before.
 - Notes are also moved with the mouse: between other notes or into a note or the book.
@@ -653,7 +703,8 @@ Measured on 1000 notes of 100 nodes (about 6 MB): one scan takes 2 to 4 ms, so t
 - child indent in pixels;
 - autosave delay;
 - focus mode on / off;
-- keyboard language marker on / off, and how many seconds after the last typing it appears.
+- keyboard language marker on / off, and how many seconds after the last typing it appears;
+- word completion on / off.
 
 Defaults and limits are in `src/shared/settings.ts`. A color or a font that is not set
 follows the appearance of the application.

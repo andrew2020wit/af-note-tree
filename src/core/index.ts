@@ -48,3 +48,4 @@ export {
   findPreviousVisibleNodeIndex,
   findVisibleNodeIndexes,
 } from './note-visibility';
+export { findLastWord, WordVocabulary } from './word-completion';

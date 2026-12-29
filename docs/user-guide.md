@@ -1,6 +1,6 @@
 # AF Note Tree: user guide
 
-> This guide is for version 1.4.2 for Windows, Linux and macOS.
+> This guide is for version 1.5.0 for Windows, Linux and macOS.
 > In other languages: [Українська](user-guide.uk.md), [Русский](user-guide.ru.md).
 > There is also a short [video guide](video-guide.mp4).
 
@@ -21,7 +21,7 @@ There are no headings as a separate element: a parent node serves as a heading.
 
 Download the file for your system from the [releases page](https://github.com/andrew2020wit/af-note-tree/releases):
 
-- **Windows**: “AF-Note-Tree-Setup-1.4.2.exe”. Run it and choose a folder for the program. The installer
+- **Windows**: “AF-Note-Tree-Setup-1.5.0.exe”. Run it and choose a folder for the program. The installer
   is not signed, so Windows may warn you about an unknown publisher.
 - **Linux**: the file “.deb” for Debian, Ubuntu and similar systems, or the file
   “.AppImage” for the others. Allow the AppImage to run as a program, then start it: it needs no
@@ -52,14 +52,15 @@ connected, the application offers to try again or to choose another folder.
 - **On the right** is the current note, where you read and edit it. [Tabs](#tabs) appear above it if
   you have opened any.
 
-The interface is in English. When the application starts, it opens the last note and restores the
-size of the window. You can type at once.
+The interface is in English. The title of the window shows the version of the application.
+When the application starts, it opens the last note and restores the size of the window. You can type at
+once.
 
 ## Books and notes
 
 Start with a book: press the “New book” button. A new book or note is ready for you to type its name
 at once. Enter or a click outside the field saves the name, Esc keeps the previous one. After the
-name of a new note, Enter takes you straight to its text.
+name of a new note, Enter takes you straight to its text. Tab does the same after any note name.
 
 | Key | Action in the tree |
 |---|---|
@@ -67,6 +68,7 @@ name of a new note, Enter takes you straight to its text.
 | Right | expand, or go to the first nested note if already expanded |
 | Left | collapse, or go to the parent if already collapsed |
 | Enter | go to the text of a note; expand or collapse a book |
+| Tab | go to the text of a note, to the place where you stopped |
 | Ctrl+Enter | open the note in its own tab and go to its text |
 | Ctrl+N | new note after the selected one, or at the end of the book if a book is selected |
 | Ctrl+Shift+N | new note inside the selected one |
@@ -125,7 +127,7 @@ After a restart the tabs open again.
 | Enter at the start of a node | add an empty node above |
 | Backspace at the start of a node | merge with the previous node |
 | Delete at the end of a node | join the next node |
-| Tab | make the node a child of the previous node of the same level |
+| Tab | make the node a child of the previous node of the same level; accept a [suggested word](#word-completion) if there is one |
 | Shift+Tab | move the node one level up, right after its parent |
 | Up / Down | go to the adjacent visible line |
 | Page Up / Page Down | go one screen up or down |
@@ -196,11 +198,30 @@ so on. It shows which language you will continue in, before the first letter.
 - It stays on the screen until you start typing. If you move the cursor, the mark moves with it.
 - After you switch to another language, the mark appears at once, without waiting.
 - The mark has the same color as the cursor.
-- There is no mark while text is selected and while you are working outside the text of the note.
+- There is no mark while text is selected, while a [word is suggested](#word-completion), and while
+  you are working outside the text of the note.
 - If Windows has only one input language, the mark does not appear.
 
 You can turn the mark off in the [settings](#settings): Keyboard language. It shows the language, not
 the layout, so two English layouts look the same.
+
+### Word completion
+
+While you type a word, its continuation may appear in a pale color after the cursor. Press Tab to accept
+it, or just go on typing.
+
+- The words come from all notes of the current book and from their names. Words of other books are not
+  suggested.
+- If the book has several forms of a word, only their common part is suggested, and you type the ending
+  yourself. For example, after “lib” you get “librar” if the book has “library” and “libraries”.
+- A suggestion appears after the third letter, at the end of the text of a node. There is none if the book
+  has too many different words with this beginning.
+- Esc hides the suggestion until the end of the word. Ctrl+Z takes back an accepted one.
+- While you see a suggestion, Tab does not nest the node. Press Esc first, or move the cursor. Without a
+  suggestion Tab works as always.
+- Words with digits are never suggested, so parts of most passwords and keys do not appear.
+
+You can turn the suggestions off in the [settings](#settings): Word completion.
 
 ### Focus mode
 
@@ -321,6 +342,7 @@ where you were.
 | Focus mode | focus mode |
 | Keyboard language | the mark of the [input language](#input-language) near the cursor |
 | Show language after | how many seconds after you last typed the language mark appears: from 1 to 60, 3 by default |
+| Word completion | [suggestions](#word-completion) of words while you type |
 | Autosave after | how many seconds of pause before the text is written to disk |
 | Library | the library folder |
 

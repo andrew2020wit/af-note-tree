@@ -10,6 +10,11 @@ test('the first start leads to a book with a note, and the next start returns to
 }) => {
   const firstRun = await startApplication();
   await expect(firstRun.page.getByRole('heading')).toHaveText('Welcome to AF Note Tree');
+  const [title, version] = await firstRun.electronApplication.evaluate(({ app, BrowserWindow }) => [
+    BrowserWindow.getAllWindows()[0]?.getTitle(),
+    app.getVersion(),
+  ]);
+  expect(title).toBe(`AF Note Tree ${version}`);
   await firstRun.answerOpenDialog(testFolders.libraryPath);
   await firstRun.page.getByRole('button', { name: 'Choose a folder…' }).click();
 

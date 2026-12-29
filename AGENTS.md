@@ -3,7 +3,7 @@
 AF Note Tree is a desktop application for text notes organized as a tree.
 Stack: Electron, TypeScript, Angular, system git.
 
-**Status:** version 1.4.2. Everything planned for v1 and v2 is done.
+**Status:** version 1.5.0. Everything planned for v1 and v2 is done.
 
 ## Documents
 
@@ -39,6 +39,8 @@ Stack: Electron, TypeScript, Angular, system git.
   `TypingPause` tells when to show the marker of the keyboard language, and `NoteLayout` places it.
   `tabs/` has the strip: `NoteTabs` keeps the tabs, `TabItems` their names and marks. The selected
   note of `NoteTreeState` is the only source of the current tab. `dragging/` is shared by drags.
+  `word-completion/` has `BookWords`: it counts the words of the current book in the background. What to
+  suggest is decided by `WordVocabulary` of the core. `NoteEditorView` shows it, `NoteLayout` places it.
   `search/` has the search: `note-search.ts` scans texts, `LibrarySearch` keeps the state.
   `saving/` writes notes (`NoteWriter`), commits (`FullSave`), finds and resolves conflicts, and
   tracks unsaved notes. `closing/` is the part of closing the window that talks to the user.

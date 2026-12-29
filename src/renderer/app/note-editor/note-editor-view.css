@@ -130,6 +130,21 @@ h1 {
   cursor: grabbing;
 }
 
+/* Continues the typed word, so it has the same font. */
+.completion {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--note-text-secondary);
+  white-space: pre;
+  user-select: none;
+  pointer-events: none;
+}
+
+.completion[hidden] {
+  display: none;
+}
+
 /* As high as its capital letters, so that it fits between two lines. It is under the text. */
 .language-marker {
   position: absolute;
@@ -232,6 +247,11 @@ h1 {
 
   .cursor {
     background: CanvasText;
+  }
+
+  .completion {
+    forced-color-adjust: none;
+    color: GrayText;
   }
 
   .language-marker {

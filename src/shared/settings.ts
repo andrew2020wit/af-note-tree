@@ -47,6 +47,8 @@ export interface Settings {
   isLanguageMarkerEnabled: boolean;
   /** How much time passes after the last typing before the marker appears. */
   languageMarkerSeconds: number;
+  /** Suggests the rest of the word that is being typed, from the words of the book. */
+  isWordCompletionEnabled: boolean;
 }
 
 export const defaultNoteColors: NoteColors = { text: null, background: null, cursor: null };
@@ -68,6 +70,7 @@ export const defaultSettings: Settings = {
   isFocusModeEnabled: false,
   isLanguageMarkerEnabled: true,
   languageMarkerSeconds: 3,
+  isWordCompletionEnabled: true,
 };
 
 export interface NumberLimits {

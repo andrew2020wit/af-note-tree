@@ -250,6 +250,8 @@ export class NoteTree {
     } else if (event.key === 'Escape') {
       this.noteTreeState.cancelRename();
       this.focus();
+    } else if (event.key === 'Tab' && !event.shiftKey && this.openNoteText()) {
+      event.preventDefault();
     }
   }
 
@@ -414,6 +416,9 @@ export class NoteTree {
       case 'Enter':
         this.openSelection();
         return true;
+      case 'Tab':
+        // From a book it goes on to the next control, so all of them stay within reach.
+        return this.openNoteText();
       case 'F2':
         this.noteTreeState.startRename();
         // The next key must already get into the field.
@@ -448,11 +453,20 @@ export class NoteTree {
   private openSelection(): void {
     const row = this.noteTreeState.selectedRow();
 
-    if (row?.noteId) {
-      this.noteOpened.emit();
-    } else if (row && row.childCount > 0) {
+    if (!this.openNoteText() && row && row.childCount > 0) {
       this.noteTreeState.setExpanded(row, !row.isExpanded);
     }
+  }
+
+  /** Returns `false` when no note is selected. */
+  private openNoteText(): boolean {
+    if (!this.noteTreeState.selectedNote()) {
+      return false;
+    }
+
+    this.noteOpened.emit();
+
+    return true;
   }
 
   /** Goes to the text of the selected note too, like Enter. */

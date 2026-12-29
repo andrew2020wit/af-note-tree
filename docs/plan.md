@@ -17,6 +17,7 @@ only divides the work.
 | 7. Tabs and moving text with the mouse (v2) | done |
 | 8. Keyboard language marker (v2) | done |
 | 9. Background picture (v2) | done |
+| 10. Word completion | done |
 
 All stages are done.
 
@@ -115,3 +116,11 @@ All stages are done.
   [section 8.4 of the spec](spec.md#84-background-picture).
 - Reliable copying into the user data folder. Failures never affect notes.
 - Smooth typing and scrolling in a note of 1000 nodes, exact tiles at any scale of the screen.
+
+## 10. Word completion
+
+- The end of the word being typed is suggested from the words of the current book, see
+  [section 5.8 of the spec](spec.md#58-word-completion). Tab accepts it.
+- The choice of the suggestion is a part of the editor core, tested with Russian, Ukrainian and English.
+- Counting the words of a large book never delays typing. Measure key press latency in a note of 1000
+  nodes.

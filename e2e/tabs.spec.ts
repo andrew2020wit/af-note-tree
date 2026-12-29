@@ -188,6 +188,35 @@ startWithNotes(
   },
 );
 
+startWithNotes('Tab in the tree goes to the last place of the cursor', async ({ application }) => {
+  await application.item('Third').click();
+  await application.expectNodes('Three');
+  // Without waiting: the letter must get into the note, and Tab must not change it.
+  await application.press('Tab', 'Home', 'ArrowRight', 'ArrowRight');
+  await application.type('1');
+  await application.item('Second').click();
+  await application.press('Tab');
+  await application.type('!');
+  await application.item('Third').click();
+  await application.press('Tab');
+  await application.type('2');
+  await application.expectNodes('Th12ree');
+
+  // The name of a note is accepted, and typing goes on in its text.
+  await application.item('Third').click();
+  await application.press('F2');
+  await application.type('Renamed');
+  await application.press('Tab');
+  await application.type('3');
+  await application.expectNodes('Th123ree');
+  await expect(application.item('Renamed')).toBeVisible();
+
+  // From a book the key goes to the next control, not to the text.
+  await application.item('Work').click();
+  await application.press('Tab');
+  await expect(application.page.getByRole('separator')).toBeFocused();
+});
+
 startWithNotes('the strip works with the keyboard and the menu', async ({ application }) => {
   await application.item('Second').click({ modifiers: ['ControlOrMeta'] });
   await application.item('Third').click({ modifiers: ['ControlOrMeta'] });

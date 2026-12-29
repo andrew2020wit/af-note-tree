@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { BrowserWindow, dialog, nativeTheme, screen } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, screen } from 'electron';
 
 import { closeRequestedChannel, keyboardLanguageChannel } from '../shared/application-bridge';
 import { windowBackgrounds } from '../shared/note-colors';
@@ -22,6 +22,7 @@ export async function openMainWindow(
   );
 
   const browserWindow = new BrowserWindow({
+    title: `AF Note Tree ${app.getVersion()}`,
     width: windowState.width,
     height: windowState.height,
     ...windowState.position,
@@ -49,6 +50,9 @@ export async function openMainWindow(
 
     browserWindow.show();
   });
+
+  // The page does not know the version, so its own title must not replace this one.
+  browserWindow.on('page-title-updated', (event) => event.preventDefault());
 
   attachWindowClosing(browserWindow, windowClosing);
   attachKeyboardLanguage(browserWindow, keyboardLanguage);
