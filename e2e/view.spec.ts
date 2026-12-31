@@ -68,6 +68,32 @@ test('focus mode shows only nodes around the active one and keeps its place', as
   await nextRun.expectNodes('A', 'A1', 'A2', 'A3', 'B', 'B1', 'B2', 'C');
 });
 
+test('every node has a marker, filled only when there are children', async ({ startWithNote }) => {
+  const application = await startWithNote('Parent\n\tChild\nLast\n');
+  await application.expectNodes('Parent', 'Child', 'Last');
+  const markers = await application.page.locator('.node').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { width, height, backgroundColor, borderTopWidth, borderTopColor } = getComputedStyle(
+        node,
+        '::before',
+      );
+
+      return { width, height, backgroundColor, borderTopWidth, borderTopColor };
+    }),
+  );
+  const [parentMarker, childMarker, lastMarker] = markers;
+
+  expect(childMarker).toEqual({
+    width: parentMarker!.width,
+    height: parentMarker!.height,
+    backgroundColor: 'rgba(0, 0, 0, 0)',
+    // One pixel of the screen, which is less than `1px` when the system enlarges everything.
+    borderTopWidth: expect.stringMatching(/[1-9]/),
+    borderTopColor: parentMarker!.backgroundColor,
+  });
+  expect(lastMarker).toEqual(childMarker);
+});
+
 test('settings apply at once and stay after a restart', async ({
   testFolders,
   startWithNote,

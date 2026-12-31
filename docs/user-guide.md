@@ -237,8 +237,9 @@ In a large note you can hide what you do not need. In focus mode you see only:
 Turn it on and off with F8 or with the button above the tree. The application remembers your choice.
 When the mode is off, all nodes are visible.
 
-If a node has children, there is a dot next to it and a thin line along the children. A ring around
-the dot means that the children are hidden now: go to this node, and they appear.
+Every node has a small circle next to it. It is empty if the node has no children. If there are children,
+it is filled, and a thin line goes along them. A ring around a filled circle means that the children are
+hidden now: go to this node, and they appear.
 
 When you go to another node, it stays in the same place on the screen, and the nodes around it expand
 and collapse. This is why an empty space may appear above a short note. It disappears if you scroll

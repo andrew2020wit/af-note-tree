@@ -443,8 +443,8 @@ Other visibility rules may be added later.
 - When the text wraps in another way, for example after a change of the font or of the window
   width, the active node keeps its position on the screen. If it is out of view, the first visible
   node does.
-- A visible node that has children shows a marker. A ring around it means that focus mode hides
-  the children.
+- Every visible node shows a marker of the same size: a filled circle when the node has children, and an
+  empty one when it has none. A ring around a filled circle means that focus mode hides the children.
 - The cursor does not blink. Its color and thickness are settings. It is hidden while text is
   selected, and pale while the editor does not have the focus.
 - The cursor stays in view with some text around it. A note opens with its active node in view.

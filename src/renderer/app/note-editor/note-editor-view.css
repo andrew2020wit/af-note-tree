@@ -75,16 +75,23 @@ h1 {
   display: none;
 }
 
-.parent::before {
+/* Every node has a marker: an empty circle, or a filled one when there are children. */
+.node::before {
   content: '';
   position: absolute;
   top: calc(var(--node-space) + var(--line-height) * 0.5em);
   left: calc(var(--depth) * var(--node-indent) + var(--marker-center));
   width: max(5px, 0.32em);
   height: max(5px, 0.32em);
+  border: max(1px, 0.07em) solid var(--note-text-secondary);
   border-radius: 50%;
-  background: var(--note-text-secondary);
   transform: translate(-50%, -50%);
+}
+
+/* The color is transparent, so a border over the background would be darker than the rest. */
+.parent::before {
+  border: 0;
+  background: var(--note-text-secondary);
 }
 
 /* A ring around the marker: there are children, but focus mode hides them. */
