@@ -55,8 +55,31 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/renderer/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            ':matches(MemberExpression, Property) > Identifier[name=/^(innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|createContextualFragment|parseFromString|bypassSecurityTrust.*)$/]',
+          message: 'Text of notes must never be read as HTML. Use text nodes, see `writeText`.',
+        },
+      ],
+    },
+  },
+  {
     files: ['src/renderer/**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'BoundAttribute[name=/^(innerHTML|outerHTML|srcdoc)$/]',
+          message: 'Text of notes must never be read as HTML. Use `appNodeText`.',
+        },
+      ],
+    },
   },
   {
     files: ['src/core/**/*.ts'],

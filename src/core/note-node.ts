@@ -1,3 +1,5 @@
+import type { FormattedText } from './formatted-text';
+
 /**
  * A note is a flat list of nodes in display order. The tree is defined by depth: the
  * parent of a node is the closest previous node with a smaller depth.
@@ -5,20 +7,13 @@
  * In a valid list the first node has depth 0 and no node is more than one level deeper
  * than the node before it.
  */
-export interface NodeContent {
+export interface NodeContent extends FormattedText {
   readonly depth: number;
-  readonly text: string;
 }
 
 export interface NoteNode extends NodeContent {
   /** Identifies the node while the note is open. It is not saved. */
   readonly id: number;
-}
-
-/** A range of nodes or characters: `start` is included, `end` is not. */
-export interface Range {
-  readonly start: number;
-  readonly end: number;
 }
 
 export function getNode<Content extends NodeContent>(
@@ -32,6 +27,12 @@ export function getNode<Content extends NodeContent>(
   }
 
   return node;
+}
+
+export function setNodeText({ id, depth }: NoteNode, formattedText: FormattedText): NoteNode {
+  const { text, boldRanges } = formattedText;
+
+  return boldRanges ? { id, depth, text, boldRanges } : { id, depth, text };
 }
 
 /** Index after the last descendant of the node. */

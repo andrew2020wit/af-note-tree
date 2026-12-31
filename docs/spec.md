@@ -31,8 +31,9 @@ Desirable, never at the expense of the mandatory items:
 
 ### Non-goals
 
-- Anything but plain text: no images, formatting, or imitation of tables. A
-  [background picture](#84-background-picture) is a part of the appearance, not of a note.
+- Anything but text: no images or imitation of tables. The only formatting is
+  [bold text](#59-bold-text). A [background picture](#84-background-picture) is a part of the
+  appearance, not of a note.
 - Headings as a separate concept. A parent node can be read as a heading.
 - Node attributes (checkboxes, colors, links). None are planned.
 - Built-in commit history or rollback. External git tools cover this.
@@ -127,11 +128,11 @@ Failures and external edits:
 
 ### 3.2 Note file
 
-Plain text that contains only the node tree. The note name is in `book.json`.
+Text that contains only the node tree. The note name is in `book.json`.
 
 - One line is one node.
 - The number of leading tabs is the depth of the node. Top-level nodes have none.
-- The rest of the line is the node text.
+- The rest of the line is the node text, with [`<b>` for bold](#tags).
 - Line order is the display order.
 
 `→` marks a tab in this example:
@@ -159,6 +160,31 @@ Reading must tolerate external edits:
 - If a line is more than one level deeper than the previous line, treat it as a
   direct child of the previous node. Lines with equal indentation stay siblings.
 - Drop empty nodes without children.
+
+#### Tags
+
+`<b>` and `</b>` mark bold text. They are the only allowed HTML tags, and have no attributes.
+
+Reading a note:
+
+- Every other HTML tag is removed, and the text between tags stays. So `<script>run()</script>` becomes
+  the text `run()`. Attributes of `<b>` are removed too.
+- Only names that HTML has or had count as tags. `Array<string>`, `<user@example.com>` and comments are
+  text, and so is `a<b and c>d`: after a name of one letter every attribute needs a value.
+- Bold text ends with its line. A `</b>` without its beginning is ignored, tags inside each other count
+  as one.
+- The file itself does not change until the user edits the note, like with other differences that do not
+  matter. After that the removed tags are only in the git history.
+
+Writing a note:
+
+- Text that the user has typed or pasted is never lost, also when it looks like a tag. It is escaped:
+  `<div>` is written as `&lt;div>`, and `&lt;div>` as `&amp;lt;div>`. Reading takes the escape away.
+- Nothing else is escaped. Other `<`, `>` and `&` are written as they are, so files stay readable.
+
+`formatVersion` is still 1. Notes of versions up to 1.6.0 are read by the same rules without a
+migration, so unescaped tags in them are removed too. This is a decision of the project owner. Those
+versions can still open and write new files, and show the tags in them as text.
 
 ### 3.3 Forbidden characters
 
@@ -299,7 +325,7 @@ Each note has its own undo history. Deleting a note or a book requires confirmat
 
 ## 5. Editor
 
-Only the active node is editable. All other nodes are rendered as plain text.
+Only the active node is editable. All other nodes are only shown.
 Long text wraps visually within its node.
 
 An open note always has exactly one active node:
@@ -338,6 +364,7 @@ Key bindings are fixed in v1.
 | Shift with any key that moves the cursor | Extend the selection. |
 | Ctrl+A | Select the text of the node. When it is selected already, select all nodes. |
 | Escape | Hide the suggested end of the word. Leave the selection of nodes and return to the active node. |
+| Ctrl+B | Switch [bold text](#59-bold-text) on or off. |
 | Ctrl+Z | Undo. |
 | Ctrl+Y, Ctrl+Shift+Z | Redo. |
 | F8 | Switch focus mode on or off. Works everywhere in the window. |
@@ -366,8 +393,12 @@ across shorter lines. Enter with Shift or Ctrl does nothing. Letter keys are fou
 keyboard layout.
 
 Cut, copy, paste and delete work on text within a node and on whole selected
-nodes. The clipboard uses the note file format: one line per node, tabs for depth. On Windows
-its line breaks are CRLF, because some programs do not understand others.
+nodes. The clipboard has text without tags: one line per node, tabs for depth. On Windows
+its line breaks are CRLF, because some programs do not understand others. When something in it is
+bold, the clipboard also has the note file format, under a type that only this application reads.
+
+- Text of other programs is pasted as it is: tags in it are a usual text, and its own formatting is
+  ignored.
 
 - A single pasted line is inserted into the text at the cursor.
 - Several lines become nodes after the active node and its subtree, or replace the
@@ -556,6 +587,24 @@ The words are counted in the background in small portions after a note of anothe
 this is finished, only the words counted so far are suggested. Then only the changed nodes are counted
 again. Measured on a book of 1000 notes with a note of 1000 nodes open: a letter takes 3 to 4 ms, the same as
 without suggestions, also while the words are being counted.
+
+### 5.9 Bold text
+
+Ctrl+B switches the selected text between bold and not bold.
+
+- If only a part of the selection is bold, all of it becomes bold.
+- With whole nodes selected, it works on all their text, also in nodes hidden by focus mode.
+- Without a selection it chooses the format of the text typed next. This is not an undo step, and is
+  forgotten when the cursor moves.
+- Typed text looks like the text before the cursor, at the start of a node like the first letter, and
+  instead of a selection like its first letter. The same is true for pasted text without a format of its
+  own, an accepted end of a word, and the text of Shift+Tab.
+- Text keeps its format when nodes are split and merged, and when it is moved or copied.
+- Tags are not a way to make text bold in the editor: a typed `<b>` is text.
+- Search and word completion see the text without tags.
+
+How it is stored is described in [Tags](#tags), and protection from code in notes in
+[Technology](#92-protection-from-code-in-notes).
 
 ## 6. Interface
 
@@ -873,6 +922,20 @@ Rejected ways, measured with Electron 45:
 | Native module of our own | A C++ compiler for every developer. Works well: 0.1 MB, 1 ms to load. |
 | Helper program of our own | One more unsigned program in the installer. |
 | PowerShell that runs all the time | About 70 MB of memory. |
+
+### 9.2 Protection from code in notes
+
+Files of notes may come from other people and programs, and so does the clipboard. Nothing in them may
+run as code or change the page. Removing tags is not the protection: it is easy to miss something there.
+The protection is that text of notes is never read as HTML.
+
+- The core turns a line into plain text and ranges of bold characters. There is no HTML in memory.
+- The page makes text nodes and `<b>` elements without attributes from them. Ways to make HTML from a
+  string, such as `innerHTML`, are forbidden by ESLint, and in the application by Trusted Types.
+- The content security policy allows only the scripts of the application, and no inline ones.
+- The page has no access to Node.js, cannot open other pages, and its process is in a sandbox.
+- What is left after removing tags is not read again, so `<scr<b></b>ipt>` becomes text and not a tag.
+- The time of reading grows with the length of the text only linearly, whatever is written there.
 
 ## Open questions
 

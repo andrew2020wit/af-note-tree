@@ -1,6 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable } from '@angular/core';
 
-import { WordVocabulary } from '../../../core';
+import { removeMarkup, WordVocabulary } from '../../../core';
+import type { NoteContent } from '../../../shared/library';
 import { flattenNotes } from '../../../shared/note-tree';
 import { LibraryState } from '../library/library-state';
 import { CurrentNote } from '../note-editor/current-note';
@@ -33,6 +34,8 @@ export class BookWords {
   private wordVocabulary = new WordVocabulary();
   /** Texts whose words are in the vocabulary, by note id. */
   private readonly countedParts = new Map<string, readonly TextPart[]>();
+  /** Texts of files without tags. Removing tags again after every change would take time. */
+  private readonly fileParts = new WeakMap<NoteContent, readonly TextPart[]>();
   /** Texts that wait for counting, by note id. */
   private readonly waitingParts = new Map<string, readonly TextPart[]>();
   private timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -123,7 +126,18 @@ export class BookWords {
 
     const content = this.libraryState.getNoteContent({ bookId, noteId });
 
-    return content?.status === 'available' ? [content] : [];
+    return content ? this.getFileParts(content) : [];
+  }
+
+  private getFileParts(content: NoteContent): readonly TextPart[] {
+    let parts = this.fileParts.get(content);
+
+    if (!parts) {
+      parts = content.status === 'available' ? [{ text: removeMarkup(content.text) }] : [];
+      this.fileParts.set(content, parts);
+    }
+
+    return parts;
   }
 
   private countPortion(): void {

@@ -4,7 +4,8 @@ import {
   getSelectedNodeRange,
   getTextRange,
 } from './editor-state';
-import { getNode, type NoteNode } from './note-node';
+import { replaceRange, sliceText } from './formatted-text';
+import { getNode, type NoteNode, setNodeText } from './note-node';
 import { findVisibleNodeIndexes } from './note-visibility';
 
 /** A place for whole nodes: right before the node with this index, or after the last one. */
@@ -32,34 +33,33 @@ export function moveSelectedText(
   const activeNode = getActiveNode(state);
   const targetNode = getNode(nodes, targetNodeIndex);
   const { start, end } = getTextRange(selection);
-  const movedText = activeNode.text.slice(start, end);
-  const remainingText = activeNode.text.slice(0, start) + activeNode.text.slice(end);
+  const movedText = sliceText(activeNode, start, end);
+  const remainingText = replaceRange(activeNode, { start, end }, { text: '' });
   const isSameNode = targetNodeIndex === activeNodeIndex;
 
-  if (movedText === '' || (isSameNode && targetOffset >= start && targetOffset <= end)) {
+  if (movedText.text === '' || (isSameNode && targetOffset >= start && targetOffset <= end)) {
     return state;
   }
 
-  const targetText = isSameNode ? remainingText : targetNode.text;
+  const targetText = isSameNode ? remainingText : targetNode;
   const isAfterMovedText = isSameNode && targetOffset > end;
   const newOffset = Math.min(
-    isAfterMovedText ? targetOffset - movedText.length : targetOffset,
-    targetText.length,
+    isAfterMovedText ? targetOffset - movedText.text.length : targetOffset,
+    targetText.text.length,
   );
+
+  const newTargetText = replaceRange(targetText, { start: newOffset, end: newOffset }, movedText);
 
   return {
     ...state,
     nodes: nodes
-      .with(activeNodeIndex, { ...activeNode, text: remainingText })
-      .with(targetNodeIndex, {
-        ...targetNode,
-        text: targetText.slice(0, newOffset) + movedText + targetText.slice(newOffset),
-      }),
+      .with(activeNodeIndex, setNodeText(activeNode, remainingText))
+      .with(targetNodeIndex, setNodeText(targetNode, newTargetText)),
     activeNodeIndex: targetNodeIndex,
     selection: {
       kind: 'text',
       anchorOffset: newOffset,
-      focusOffset: newOffset + movedText.length,
+      focusOffset: newOffset + movedText.text.length,
     },
   };
 }

@@ -148,6 +148,39 @@ describe('NoteEditorView', () => {
     expect(getPageLines()).toEqual(['A', 'B!', 'C']);
   });
 
+  it('switches bold text with Ctrl+B on any keyboard layout', () => {
+    note.execute((state) => ({ ...state, selection: { ...cursorAt(0), focusOffset: 1 } }));
+    TestBed.tick();
+    fixture.componentInstance.focus();
+    expect(press('и', { code: 'KeyB', ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(describeState(note.state())).toEqual(['A', '\t|<b>B</b>|', 'C']);
+    expect(getActiveElement().querySelector('b')?.textContent).toBe('B');
+    expect(note.text()).toBe('A\n\t<b>B</b>\nC\n');
+
+    press('b', { ctrlKey: true });
+    expect(getActiveElement().querySelector('b')).toBeNull();
+    expect(note.text()).toBe('A\n\tB\nC\n');
+  });
+
+  it('types bold text after Ctrl+B', () => {
+    press('b', { ctrlKey: true });
+    type('x');
+    type('y');
+    expect(getActiveElement().querySelector('b')?.textContent).toBe('xy');
+
+    press('b', { ctrlKey: true });
+    type('z');
+    expect(note.text()).toBe('A\n\tB<b>xy</b>z\nC\n');
+  });
+
+  it('shows typed tags as text', () => {
+    type('<img src=x onerror=alert(1)>');
+
+    expect(getActiveElement().childElementCount).toBe(0);
+    expect(getPageLines()[1]).toBe('B<img src=x onerror=alert(1)>');
+    expect(note.text()).toBe('A\n\tB&lt;img src=x onerror=alert(1)>\nC\n');
+  });
+
   it('waits for the end of the input method', () => {
     getActiveElement().dispatchEvent(new Event('compositionstart', { bubbles: true }));
     type('に');

@@ -140,6 +140,7 @@ After a restart the tabs open again.
 | Alt+Up / Alt+Down | go to the adjacent node of the same level |
 | Alt+Left | go to the parent node |
 | Alt+Right | go to the first child node |
+| Ctrl+B | make text [bold](#bold-text), or back to normal |
 | Ctrl+Z | undo |
 | Ctrl+Y or Ctrl+Shift+Z | redo |
 | F8 | turn focus mode on or off |
@@ -175,6 +176,19 @@ You can cut, copy and delete the selection, or replace it by pasting.
 A single line is pasted into the text at the cursor. If there are several lines, each becomes a
 separate node after the current one.
 Tabs at the start of a line set the nesting, and a tab inside the text is replaced with a space.
+
+### Bold text
+
+Select text and press Ctrl+B to make it bold. Press again to make it normal. If whole nodes are selected,
+all their text changes. If nothing is selected, Ctrl+B chooses how the text that you type next will look.
+
+- Text copied inside the application stays bold. Other programs get it without formatting, and text from
+  them is pasted without formatting too.
+- In the note file bold text is between the tags `<b>` and `</b>`. When a note is opened, all other HTML tags
+  in its file are removed, and the text between them stays. The file itself changes only after you edit the
+  note.
+- You can write about HTML in your notes: tags that you type or paste stay as text. In the file `<div>`
+  then looks like `&lt;div>`.
 
 ### Moving with the mouse
 
@@ -392,7 +406,7 @@ starts with the default settings, tells you about it and keeps a copy of the dam
 
 ## Limitations
 
-- Notes contain only text: no pictures, formatting or tables.
+- Notes contain only text: no pictures or tables, and no formatting except bold.
 - The application is designed for small notes. The guideline is up to 1000 notes in a library and up to
   1000 nodes in a note. This is not a hard limit.
 - The mark with the keyboard language works only on Windows.

@@ -8,7 +8,7 @@ export interface SearchedNote {
   /** Names of the notes above it, from the top level down. */
   parentNames: readonly string[];
   name: string;
-  /** Text in the note file format, also when it was changed outside the application. */
+  /** Text of the note file without tags. The file may have been changed outside the application. */
   text: string;
   /** Called only for notes with matching text, because reading nodes takes much longer. */
   readNodes: () => readonly NodeContent[];

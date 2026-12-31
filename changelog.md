@@ -5,8 +5,15 @@ Changes that matter to users, the newest version first. The
 
 ## Unreleased
 
+### Added
+
+- Bold text: Ctrl+B switches the selected text, whole selected nodes, or the text that you type next.
+
 ### Changed
 
+- Note files may have `<b>` for bold. All other HTML tags are removed when a note is opened, and their text
+  stays. The file changes only when you edit the note. Tags that you type or paste in the application stay
+  as text.
 - Files and folders of the application now have names in lower case without spaces:
   - the program is `af-note-tree.exe` on Windows and `af-note-tree.app` on macOS;
   - it is installed into the folder `af-note-tree` on Windows, and `/opt/af-note-tree` from the `.deb`
@@ -19,6 +26,10 @@ Changes that matter to users, the newest version first. The
 
 ### When you update
 
+- **Notes with HTML tags**: if you have written tags such as `<div>` in your notes, they are not shown any
+  more, and are gone from the file after you edit the note. Do a full save in the previous version first:
+  then the git history keeps them. Names in angle brackets that are not HTML, such as `Array<string>`,
+  are not touched.
 - **Windows**: the installer moves the program to the new folder. A shortcut or a script that you made
   yourself for `AF Note Tree.exe` needs the new path.
 - **macOS**: delete the previous “AF Note Tree” from the Applications folder. The new one does not replace

@@ -18,6 +18,7 @@ only divides the work.
 | 8. Keyboard language marker (v2) | done |
 | 9. Background picture (v2) | done |
 | 10. Word completion | done |
+| 11. Bold text | done |
 
 All stages are done.
 
@@ -124,3 +125,11 @@ All stages are done.
 - The choice of the suggestion is a part of the editor core, tested with Russian, Ukrainian and English.
 - Counting the words of a large book never delays typing. Measure key press latency in a note of 1000
   nodes.
+
+## 11. Bold text
+
+- Ctrl+B and `<b>` in note files, see [section 5.9 of the spec](spec.md#59-bold-text). Other HTML tags
+  are removed on reading.
+- Text of notes never runs as code, see
+  [section 9.2 of the spec](spec.md#92-protection-from-code-in-notes).
+- Text that only looks like a tag is never lost after it was typed or pasted.

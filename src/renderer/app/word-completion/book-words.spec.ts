@@ -59,6 +59,17 @@ describe('BookWords', () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it('knows words that are partly bold, but not the names of tags', async () => {
+    libraryState.setNoteContent(
+      { bookId: 'work', noteId: 'second' },
+      available('на<b>стройка</b> <blockquote>настройка</blockquote>'),
+    );
+    const note = await select('work', 'first');
+
+    expect(complete(note, 'нас')).toBe('тройка');
+    expect(complete(note, 'blo')).toBeNull();
+  });
+
   it('knows the words of all notes of the book, and of no other book', async () => {
     const note = await select('work', 'first');
     expect(complete(note, 'нас')).toBe('тройк');

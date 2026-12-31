@@ -1,3 +1,5 @@
+import { findTextLength, findTextPositions, splitRange } from './text-position';
+
 /** A line on the screen. Long text of a node wraps into several of them. */
 export interface VisibleLine {
   /** Offset of the first character. */
@@ -39,17 +41,16 @@ export function getCursorRect(
   { offset, isAtLineEnd }: TextPlace,
 ): CursorRect {
   const elementRect = textElement.getBoundingClientRect();
-  const { firstChild } = textElement;
-  let cursorRect: DOMRect | undefined;
-
-  if (firstChild instanceof Text) {
-    // At a place where the line wraps there are two rectangles, one for each line.
-    const rects = getRangeRects(firstChild, offset, offset);
-    cursorRect = isAtLineEnd ? rects[0] : rects.at(-1);
-  } else if (firstChild instanceof HTMLElement) {
-    cursorRect = firstChild.getBoundingClientRect();
-  }
-
+  const positions = findTextPositions(textElement, offset);
+  // At a place where the line wraps there are two rectangles, one for each line. They may belong to
+  // different text nodes when the format changes there.
+  const rects = positions.flatMap((position) =>
+    getRangeRects(position.textNode, position.offset, position.offset),
+  );
+  const cursorRect =
+    positions.length === 0
+      ? textElement.firstElementChild?.getBoundingClientRect()
+      : rects.at(isAtLineEnd ? 0 : -1);
   const { left, top, bottom } = cursorRect ?? elementRect;
 
   // Spaces at the end of a wrapped line continue outside the element.
@@ -63,51 +64,40 @@ export function isOnText(
   x: number,
   y: number,
 ): boolean {
-  const { firstChild } = textElement;
-
-  return (
-    firstChild instanceof Text &&
-    getRangeRects(firstChild, start, end).some(
-      ({ left, right, top, bottom }) =>
-        x >= left && x <= right && y >= top - lineGap && y <= bottom + lineGap,
-    )
+  return getTextRects(textElement, start, end).some(
+    ({ left, right, top, bottom }) =>
+      x >= left && x <= right && y >= top - lineGap && y <= bottom + lineGap,
   );
 }
 
 /** Whether the rectangle, given in the coordinates of the window, has any text of the node in it. */
 export function isTextWithin(textElement: HTMLElement, rect: DOMRect): boolean {
-  const { firstChild } = textElement;
-
-  return (
-    firstChild instanceof Text &&
-    getRangeRects(firstChild, 0, firstChild.length).some(
-      ({ left, right, top, bottom }) =>
-        right > rect.left + 1 &&
-        left < rect.right &&
-        bottom > rect.top + lineGap &&
-        top < rect.bottom - lineGap,
-    )
+  return getTextRects(textElement, 0, findTextLength(textElement)).some(
+    ({ left, right, top, bottom }) =>
+      right > rect.left + 1 &&
+      left < rect.right &&
+      bottom > rect.top + lineGap &&
+      top < rect.bottom - lineGap,
   );
 }
 
 /** Always returns at least one line. */
 export function getVisibleLines(textElement: HTMLElement): VisibleLine[] {
-  const { firstChild } = textElement;
+  const length = findTextLength(textElement);
 
-  if (!(firstChild instanceof Text)) {
+  if (length === 0) {
     const { top, bottom } = textElement.getBoundingClientRect();
 
     return [{ start: 0, end: 0, isLast: true, top, bottom }];
   }
 
-  const { length } = firstChild;
   const lines: VisibleLine[] = [];
   let start = 0;
 
-  while (start < length || lines.length === 0) {
+  while (start < length) {
     const { top, bottom } =
-      getCharacterRect(firstChild, start) ?? textElement.getBoundingClientRect();
-    const end = findLineEnd(firstChild, start, top);
+      getCharacterRect(textElement, start) ?? textElement.getBoundingClientRect();
+    const end = findLineEnd(textElement, start, length, top);
     lines.push({ start, end, isLast: end === length, top, bottom });
     start = end;
   }
@@ -203,13 +193,18 @@ export function findWord(text: string, offset: number): { start: number; end: nu
 }
 
 /** Binary search for the first character that is lower on the screen. */
-function findLineEnd(textNode: Text, lineStart: number, lineTop: number): number {
+function findLineEnd(
+  textElement: HTMLElement,
+  lineStart: number,
+  textLength: number,
+  lineTop: number,
+): number {
   let lastOnLine = lineStart;
-  let firstBelow = textNode.length;
+  let firstBelow = textLength;
 
   while (firstBelow - lastOnLine > 1) {
     const middle = Math.floor((lastOnLine + firstBelow) / 2);
-    const top = getCharacterRect(textNode, middle)?.top ?? lineTop;
+    const top = getCharacterRect(textElement, middle)?.top ?? lineTop;
 
     if (top > lineTop + 1) {
       firstBelow = middle;
@@ -221,14 +216,20 @@ function findLineEnd(textNode: Text, lineStart: number, lineTop: number): number
   return firstBelow;
 }
 
-function getCharacterRect(textNode: Text, offset: number): DOMRect | undefined {
-  return getRangeRects(textNode, offset, offset + 1).at(-1);
+function getCharacterRect(textElement: HTMLElement, offset: number): DOMRect | undefined {
+  return getTextRects(textElement, offset, offset + 1).at(-1);
+}
+
+function getTextRects(textElement: HTMLElement, start: number, end: number): DOMRect[] {
+  return splitRange(textElement, start, end).flatMap((part) =>
+    getRangeRects(part.textNode, part.start, part.end),
+  );
 }
 
 function getRangeRects(textNode: Text, start: number, end: number): DOMRect[] {
   const range = document.createRange();
   range.setStart(textNode, start);
-  range.setEnd(textNode, Math.min(end, textNode.length));
+  range.setEnd(textNode, end);
 
   return [...range.getClientRects()];
 }

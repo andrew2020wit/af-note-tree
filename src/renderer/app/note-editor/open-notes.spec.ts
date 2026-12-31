@@ -65,6 +65,18 @@ describe('OpenNotes', () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it('removes unknown tags without a change of the file until the user edits the note', () => {
+    setText('<div onclick="run()">A</div>\n<b>B</b>\n');
+    const note = open(first);
+    expect(note.text()).toBe('A\n<b>B</b>\n');
+    expect(note.isChanged()).toBe(false);
+
+    note.execute(splitNode);
+    note.typeText('C', 1, 1);
+    expect(note.text()).toBe('A\n<b>B</b>\nC\n');
+    expect(note.isChanged()).toBe(true);
+  });
+
   it('opens a note at its last active node', () => {
     expect(open(first).state().activeNodeIndex).toBe(1);
     expect(open(second).state().activeNodeIndex).toBe(0);

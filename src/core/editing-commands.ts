@@ -4,7 +4,19 @@ import {
   getActiveNode,
   getSelectedNodeRange,
   getTextRange,
+  isTypingBold,
 } from './editor-state';
+import {
+  createUniformText,
+  type FormattedText,
+  isBoldAtCursor,
+  isRangeBold,
+  joinTexts,
+  type Range,
+  replaceRange,
+  setRangeBold,
+  sliceText,
+} from './formatted-text';
 import { replaceForbiddenCharacters } from './note-format';
 import {
   findParentIndex,
@@ -13,12 +25,17 @@ import {
   getNode,
   hasChildren,
   type NoteNode,
+  setNodeText,
   shiftDepth,
 } from './note-node';
 import { findPreviousVisibleNodeIndex } from './note-visibility';
 import { activateNode, selectText } from './navigation-commands';
 
-/** Sets the text of the active node together with the selection in the new text. */
+/**
+ * Sets the text of the active node together with the selection in the new text. The browser gives
+ * only the whole text after the user has typed something, so the format has to be found out: the
+ * rest of the text keeps its own, and the new part looks like the text around it.
+ */
 export function changeText(
   state: EditorState,
   text: string,
@@ -27,12 +44,124 @@ export function changeText(
 ): EditorState {
   const activeNode = getActiveNode(state);
   const allowedText = replaceForbiddenCharacters(text);
-  const nodes =
-    activeNode.text === allowedText
-      ? state.nodes
-      : state.nodes.with(state.activeNodeIndex, { ...activeNode, text: allowedText });
 
-  return selectText(nodes === state.nodes ? state : { ...state, nodes }, anchorOffset, focusOffset);
+  if (activeNode.text === allowedText) {
+    return selectText(state, anchorOffset, focusOffset);
+  }
+
+  const { selection } = state;
+  const range = findChangedRange(activeNode.text, allowedText, Math.max(anchorOffset, focusOffset));
+  const newEnd = range.end + allowedText.length - activeNode.text.length;
+  const isLikePreviousText =
+    range.start < range.end
+      ? isRangeBold(activeNode, { start: range.start, end: range.start + 1 })
+      : isBoldAtCursor(activeNode, range.start);
+  const isBold =
+    (selection.kind === 'text' ? selection.isTypingBold : undefined) ?? isLikePreviousText;
+  const newPart = createUniformText(allowedText.slice(range.start, newEnd), isBold);
+
+  return setActiveText(state, replaceRange(activeNode, range, newPart), anchorOffset, focusOffset);
+}
+
+function setActiveText(
+  state: EditorState,
+  formattedText: FormattedText,
+  anchorOffset: number,
+  focusOffset = anchorOffset,
+): EditorState {
+  const activeNode = setNodeText(getActiveNode(state), {
+    ...formattedText,
+    text: replaceForbiddenCharacters(formattedText.text),
+  });
+  const nodes = state.nodes.with(state.activeNodeIndex, activeNode);
+
+  return selectText({ ...state, nodes }, anchorOffset, focusOffset);
+}
+
+/**
+ * The part of the previous text that was replaced. The cursor is after the new part. This tells
+ * which of several equal letters is the new one.
+ */
+function findChangedRange(previousText: string, text: string, cursorOffset: number): Range {
+  const longestSameEnd = Math.min(previousText.length, text.length - cursorOffset);
+  let sameEndLength = 0;
+
+  while (
+    sameEndLength < longestSameEnd &&
+    previousText.at(-1 - sameEndLength) === text.at(-1 - sameEndLength)
+  ) {
+    sameEndLength++;
+  }
+
+  const longestSameStart = Math.min(previousText.length, text.length) - sameEndLength;
+  let start = 0;
+
+  while (start < longestSameStart && previousText[start] === text[start]) {
+    start++;
+  }
+
+  return { start, end: previousText.length - sameEndLength };
+}
+
+/** Puts the text instead of the selected one. The cursor goes to its end. */
+export function replaceSelectedText(state: EditorState, replacement: FormattedText): EditorState {
+  if (state.selection.kind === 'nodes') {
+    return state;
+  }
+
+  const range = getTextRange(state.selection);
+
+  if (range.start === range.end && replacement.text === '') {
+    return state;
+  }
+
+  return setActiveText(
+    state,
+    replaceRange(getActiveNode(state), range, replacement),
+    range.start + replacement.text.length,
+  );
+}
+
+/**
+ * Ctrl+B: makes the selection bold, or not bold when all of it is bold already. Without a
+ * selection, chooses the format of the text that is going to be typed.
+ */
+export function toggleBold(state: EditorState): EditorState {
+  const { nodes, activeNodeIndex, selection } = state;
+
+  if (selection.kind === 'nodes') {
+    return toggleBoldNodes(state);
+  }
+
+  const activeNode = getActiveNode(state);
+  const range = getTextRange(selection);
+
+  if (range.start === range.end) {
+    return { ...state, selection: { ...selection, isTypingBold: !isTypingBold(state) } };
+  }
+
+  const formattedText = setRangeBold(activeNode, range, !isRangeBold(activeNode, range));
+
+  return { ...state, nodes: nodes.with(activeNodeIndex, setNodeText(activeNode, formattedText)) };
+}
+
+function toggleBoldNodes(state: EditorState): EditorState {
+  const { start, end } = getSelectedNodeRange(state);
+  const selectedNodes = state.nodes.slice(start, end);
+  const nodesWithText = selectedNodes.filter((node) => node.text !== '');
+
+  if (nodesWithText.length === 0) {
+    return state;
+  }
+
+  const isBold = !nodesWithText.every((node) =>
+    isRangeBold(node, { start: 0, end: node.text.length }),
+  );
+  const changedNodes = selectedNodes.map((node) =>
+    setNodeText(node, createUniformText(node.text, isBold)),
+  );
+
+  return { ...state, nodes: state.nodes.toSpliced(start, end - start, ...changedNodes) };
 }
 
 /** Enter: adds an empty node or splits the active one, depending on the cursor position. */
@@ -52,10 +181,10 @@ export function splitNode(state: EditorState): EditorState {
   }
 
   const { start, end } = getTextRange(selection);
-  const textBefore = text.slice(0, start);
-  const textAfter = text.slice(end);
-  const isAtStart = textBefore.trim() === '';
-  const isAtEnd = textAfter.trim() === '';
+  const textBefore = sliceText(activeNode, 0, start);
+  const textAfter = sliceText(activeNode, end);
+  const isAtStart = textBefore.text.trim() === '';
+  const isAtEnd = textAfter.text.trim() === '';
 
   if (isAtStart && isAtEnd && !isEmpty) {
     return deleteSelection(state);
@@ -67,7 +196,7 @@ export function splitNode(state: EditorState): EditorState {
     return {
       ...state,
       nodes: nodes
-        .with(activeNodeIndex, { ...activeNode, text: textBefore })
+        .with(activeNodeIndex, setNodeText(activeNode, textBefore))
         .toSpliced(newNodeIndex, 0, { id: nextNodeId, depth, text: '' }),
       activeNodeIndex: newNodeIndex,
       selection: createCursor(0),
@@ -78,10 +207,10 @@ export function splitNode(state: EditorState): EditorState {
   // Children follow the second part, because they stay right after it in the list.
   const firstNode: NoteNode = isAtStart
     ? { id: nextNodeId, depth, text: '' }
-    : { ...activeNode, text: textBefore };
+    : setNodeText(activeNode, textBefore);
   const secondNode: NoteNode = isAtStart
-    ? { ...activeNode, text: textAfter }
-    : { id: nextNodeId, depth, text: textAfter };
+    ? setNodeText(activeNode, textAfter)
+    : { id: nextNodeId, depth, ...textAfter };
 
   return {
     ...state,
@@ -138,7 +267,7 @@ function joinNodes(
         subtreeEnd - sourceNodeIndex,
         ...shiftDepth(descendants, targetNode.depth - sourceNode.depth),
       )
-      .with(targetNodeIndex, { ...targetNode, text: targetNode.text + sourceNode.text }),
+      .with(targetNodeIndex, setNodeText(targetNode, joinTexts(targetNode, sourceNode))),
     activeNodeIndex: targetNodeIndex,
     selection: createCursor(targetNode.text.length),
   };
@@ -193,14 +322,9 @@ export function outdentNodes(state: EditorState): EditorState {
 
 /** Deletes the selected text or the selected nodes. */
 export function deleteSelection(state: EditorState): EditorState {
-  if (state.selection.kind === 'nodes') {
-    return deleteSelectedNodes(state);
-  }
-
-  const { text } = getActiveNode(state);
-  const { start, end } = getTextRange(state.selection);
-
-  return changeText(state, text.slice(0, start) + text.slice(end), start);
+  return state.selection.kind === 'nodes'
+    ? deleteSelectedNodes(state)
+    : replaceSelectedText(state, { text: '' });
 }
 
 function deleteSelectedNodes(state: EditorState): EditorState {

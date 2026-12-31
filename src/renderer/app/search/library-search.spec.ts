@@ -38,6 +38,20 @@ describe('LibrarySearch', () => {
     expect(find('outside')).toEqual(['a: From outside']);
   });
 
+  it('finds words that are partly bold, and tags that are only text', () => {
+    fixture.libraryState.setNoteContent(
+      createReference('a'),
+      available('Wo<b>rd</b> &lt;div> <i>removed</i>'),
+    );
+    expect(find('word <div> removed')).toEqual(['a: Word <div> removed']);
+    expect(find('<b>')).toEqual([]);
+    expect(find('&lt;')).toEqual([]);
+
+    const note = fixture.open('a');
+    note.typeText('Word!', 5, 5);
+    expect(find('word!')).toEqual(['a: Word!']);
+  });
+
   it('finds only the name of a note without a file', () => {
     fixture.open('a');
     fixture.libraryState.setNoteContent(createReference('a'), { status: 'missing' });

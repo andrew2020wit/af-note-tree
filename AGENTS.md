@@ -23,6 +23,8 @@ Stack: Electron, TypeScript, Angular, system git.
 
 - `src/core`: editor core (tree model, commands, undo, note file format). A note is a flat
   list of nodes with depth. Commands are pure functions run through `NoteEditor`.
+  `formatted-text.ts` has text with ranges of bold characters, `markup.ts` reads and writes its tags.
+  The text of a node never has tags, so offsets are the same everywhere.
 - `src/main`: Electron main process (window, files, git, settings). `library/` works with
   library files and git, `settings/` with settings files. Both do not depend on Electron.
   `window-closing.ts` keeps the window open until its page has written all notes.
@@ -106,6 +108,8 @@ only when the project owner asks for a release.
   existing user libraries to the new format. Increase `formatVersion`, keep reading every earlier
   version, and never lose data if the migration is interrupted. Test it on libraries of each earlier
   version, and describe the change in the spec.
+- Text of notes, files and the clipboard is never read as HTML, see “Protection from code in notes” in the
+  spec. The page gets it only through `writeText` or a text binding. ESLint and Trusted Types enforce this.
 - Keep the editor core free of Angular, Electron and DOM imports, so it can be tested
   on its own. ESLint and `tsconfig.core.json` enforce this.
 - The renderer has no access to Node.js. To add a call to the main process, extend

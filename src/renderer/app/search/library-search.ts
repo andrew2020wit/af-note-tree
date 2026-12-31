@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 
-import { activateNode, parseNodes, selectText } from '../../../core';
+import { activateNode, parseNodes, removeMarkup, selectText } from '../../../core';
 import type { NoteTreeItem } from '../../../shared/library';
 import type { NoteReference } from '../../../shared/settings';
 import { LibraryState } from '../library/library-state';
@@ -149,12 +149,12 @@ export class LibrarySearch {
     const note = this.openNotes.findCurrent(reference);
 
     if (note) {
-      return { text: note.text(), readNodes: () => note.state().nodes };
+      return { text: removeMarkup(note.text()), readNodes: () => note.state().nodes };
     }
 
     const content = this.libraryState.getNoteContent(reference);
     const text = content?.status === 'available' ? content.text : '';
 
-    return { text, readNodes: () => parseNodes(text) };
+    return { text: removeMarkup(text), readNodes: () => parseNodes(text) };
   }
 }

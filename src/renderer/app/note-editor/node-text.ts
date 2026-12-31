@@ -1,5 +1,8 @@
 import { Directive, effect, ElementRef, inject, input } from '@angular/core';
 
+import { type FormattedText, splitIntoSegments } from '../../../core';
+import { findTextPosition } from './text-position';
+
 export interface TextOffsets {
   anchorOffset: number;
   focusOffset: number;
@@ -9,10 +12,12 @@ export interface TextOffsets {
  * Text of a node on the page. The browser changes the active node by itself while the user
  * types, so an Angular text binding cannot be used here. The text is written only when it
  * differs from the page: writing it would interrupt an input method.
+ *
+ * Text gets to the page only as text nodes, never as HTML, so nothing in it can run as code.
  */
 @Directive({ selector: '[appNodeText]' })
 export class NodeText {
-  readonly text = input.required<string>({ alias: 'appNodeText' });
+  readonly text = input.required<FormattedText>({ alias: 'appNodeText' });
 
   constructor() {
     const { nativeElement } = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -25,16 +30,39 @@ export function readText(element: HTMLElement): string {
   return element.textContent;
 }
 
-/** Leaves one text node, or a line break that gives an empty element its height. */
-export function writeText(element: HTMLElement, text: string): void {
-  const { firstChild, childNodes } = element;
-  const isExpectedNode = text === '' ? firstChild instanceof HTMLBRElement : isTextNode(firstChild);
+/**
+ * Leaves one text node for each part of the text, inside `<b>` when it is bold. An empty element gets
+ * a line break, which gives it its height.
+ */
+export function writeText(element: HTMLElement, formattedText: FormattedText): void {
+  const nodes = createNodes(formattedText);
+  const { childNodes } = element;
+  const isSame =
+    childNodes.length === nodes.length &&
+    nodes.every((node, i) => node.isEqualNode(childNodes[i]!));
 
-  if (childNodes.length === 1 && isExpectedNode && readText(element) === text) {
-    return;
+  if (!isSame) {
+    element.replaceChildren(...nodes);
+  }
+}
+
+function createNodes(formattedText: FormattedText): Node[] {
+  if (formattedText.text === '') {
+    return [document.createElement('br')];
   }
 
-  element.replaceChildren(text === '' ? document.createElement('br') : text);
+  return splitIntoSegments(formattedText).map(({ text, isBold }) => {
+    const textNode = document.createTextNode(text);
+
+    if (!isBold) {
+      return textNode;
+    }
+
+    const boldElement = document.createElement('b');
+    boldElement.append(textNode);
+
+    return boldElement;
+  });
 }
 
 /** The browser selection as offsets in the text, or `null` when it is somewhere else. */
@@ -66,11 +94,12 @@ export function writeSelection(
     return;
   }
 
-  const { firstChild } = element;
   const selection = document.getSelection();
+  const anchor = findTextPosition(element, anchorOffset);
+  const focus = findTextPosition(element, focusOffset);
 
-  if (isTextNode(firstChild)) {
-    selection?.setBaseAndExtent(firstChild, anchorOffset, firstChild, focusOffset);
+  if (anchor && focus) {
+    selection?.setBaseAndExtent(anchor.textNode, anchor.offset, focus.textNode, focus.offset);
   } else {
     selection?.collapse(element, 0);
   }

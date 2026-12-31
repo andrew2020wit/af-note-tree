@@ -1,6 +1,6 @@
 // Editor core: tree model, commands, undo and the note file format.
 // Plain TypeScript only: no Angular, Electron, Node.js or DOM.
-export { getSelectionText, pasteText } from './clipboard-commands';
+export { getSelectionMarkup, getSelectionText, pasteMarkup, pasteText } from './clipboard-commands';
 export {
   deleteSelection,
   indentNodes,
@@ -8,6 +8,7 @@ export {
   mergeWithPreviousNode,
   outdentNodes,
   splitNode,
+  toggleBold,
 } from './editing-commands';
 export {
   createEditorState,
@@ -16,8 +17,11 @@ export {
   getActiveNode,
   getSelectedNodeRange,
   getTextRange,
+  isTypingBold,
   type TextSelection,
 } from './editor-state';
+export { type FormattedText, type Range, splitIntoSegments } from './formatted-text';
+export { removeMarkup } from './markup';
 export {
   findNodePlace,
   moveSelectedNodes,
@@ -42,7 +46,7 @@ export {
 } from './navigation-commands';
 export { type EditorCommand, NoteEditor } from './note-editor';
 export { parseNodes, replaceForbiddenCharacters, serializeNote } from './note-format';
-export { findParentIndex, getNode, hasChildren, type NodeContent, type Range } from './note-node';
+export { findParentIndex, getNode, hasChildren, type NodeContent } from './note-node';
 export {
   findNextVisibleNodeIndex,
   findPreviousVisibleNodeIndex,

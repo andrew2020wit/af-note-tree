@@ -16,6 +16,9 @@ const contentSecurityPolicy = [
   "connect-src 'self'",
   "base-uri 'self'",
   "form-action 'none'",
+  // A string can never become HTML or a script, except for what Angular itself has checked.
+  "require-trusted-types-for 'script'",
+  'trusted-types angular',
 ].join('; ');
 
 /** Must be called before the application is ready. */

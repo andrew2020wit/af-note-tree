@@ -41,6 +41,19 @@ describe('parseNodes', () => {
     ]);
   });
 
+  it('reads bold text and removes other tags', () => {
+    expect(parseNodes('<b>A</b>\n\t<b> B</b> <i>C</i>\n<div>\n\tD</div>\n<br>')).toEqual([
+      { depth: 0, text: 'A', boldRanges: [{ start: 0, end: 1 }] },
+      { depth: 1, text: 'B C', boldRanges: [{ start: 0, end: 1 }] },
+      { depth: 0, text: '' },
+      { depth: 1, text: 'D' },
+    ]);
+  });
+
+  it('does not continue bold text on the next line', () => {
+    expect(serializeNodes(parseNodes('<b>A\nB</b>'))).toBe('<b>A</b>\nB');
+  });
+
   it('returns nothing for blank text', () => {
     expect(parseNodes('')).toEqual([]);
     expect(parseNodes(' \n\t\n')).toEqual([]);
@@ -50,6 +63,13 @@ describe('parseNodes', () => {
 describe('serializeNote', () => {
   it('ends with a line break', () => {
     expect(serializeNote(parseNodes('A\n\tB'))).toBe('A\n\tB\n');
+  });
+
+  it('writes text that looks like a tag so that it is read as text', () => {
+    const contents = [{ depth: 0, text: 'Use <div>' }];
+
+    expect(serializeNote(contents)).toBe('Use &lt;div>\n');
+    expect(parseNodes(serializeNote(contents))).toEqual(contents);
   });
 
   it('is empty for an empty note', () => {

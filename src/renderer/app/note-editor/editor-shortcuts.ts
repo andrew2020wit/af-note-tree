@@ -23,6 +23,7 @@ import {
   selectText,
   splitNode,
   type TextSelection,
+  toggleBold,
 } from '../../../core';
 
 /** A command that may depend on which nodes are visible. */
@@ -38,6 +39,7 @@ const commonCommands: Partial<Record<string, EditorCommand>> = {
   'Ctrl+Home': (state) => activateNode(state, 0, 0),
   'Ctrl+End': (state) => activateNode(state, state.nodes.length - 1),
   'Ctrl+A': selectAll,
+  'Ctrl+B': toggleBold,
 };
 
 const nodeSelectionCommands: Partial<Record<string, VisibilityCommand>> = {

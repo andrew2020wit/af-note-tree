@@ -56,7 +56,7 @@
         >
           <div
             class="text"
-            [appNodeText]="node.text"
+            [appNodeText]="node"
             [attr.contenteditable]="i === activeNodeIndex ? 'plaintext-only' : null"
             [attr.role]="i === activeNodeIndex ? 'textbox' : null"
             [attr.aria-label]="i === activeNodeIndex ? 'Node' : null"
@@ -69,6 +69,7 @@
       <div
         #completion
         class="completion"
+        [class.bold]="isCompletionBold()"
         aria-hidden="true"
         [hidden]="shownCompletion() === null"
         [textContent]="shownCompletion()"

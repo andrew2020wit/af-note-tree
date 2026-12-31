@@ -21,9 +21,12 @@ import {
   findVisibleNodeIndexes,
   getActiveNode,
   getSelectedNodeRange,
+  getSelectionMarkup,
   getSelectionText,
   getTextRange,
   hasChildren,
+  isTypingBold,
+  pasteMarkup,
   pasteText,
   type Range,
   selectText,
@@ -63,6 +66,9 @@ interface DismissedWord {
 }
 
 const noNodes: Range = { start: 0, end: 0 };
+
+/** The clipboard has the format only for this application. Others get text without tags. */
+const markupClipboardType = 'application/x-af-note-tree';
 
 /** Changes that the browser may make in the active node by itself. */
 const nativeInputPattern =
@@ -168,6 +174,8 @@ export class NoteEditorView {
 
     return completion?.state === this.state() && this.isFocused() ? completion.text : null;
   });
+
+  protected readonly isCompletionBold = computed(() => isTypingBold(this.state()));
 
   /** `null` hides the marker. */
   protected readonly shownLanguage = computed(() =>
@@ -294,7 +302,7 @@ export class NoteEditorView {
       textElement.focus({ preventScroll: true });
     }
 
-    writeText(textElement, getActiveNode(state).text);
+    writeText(textElement, getActiveNode(state));
     writeSelection(textElement, selection);
   }
 
@@ -416,10 +424,15 @@ export class NoteEditorView {
   protected copySelection(event: ClipboardEvent): void {
     this.prepareForInput();
     const text = getSelectionText(this.state());
+    const markup = getSelectionMarkup(this.state());
 
     if (text !== '') {
       event.preventDefault();
       event.clipboardData?.setData('text/plain', toSystemLineBreaks(text));
+
+      if (markup !== null) {
+        event.clipboardData?.setData(markupClipboardType, markup);
+      }
     }
   }
 
@@ -434,8 +447,10 @@ export class NoteEditorView {
   protected paste(event: ClipboardEvent): void {
     event.preventDefault();
     this.prepareForInput();
+    const markup = event.clipboardData?.getData(markupClipboardType) ?? '';
     const text = event.clipboardData?.getData('text/plain') ?? '';
-    this.run((state) => pasteText(state, text));
+    // Another program could have put anything there, so the markup is read like the one of a file.
+    this.run((state) => (markup === '' ? pasteText(state, text) : pasteMarkup(state, markup)));
   }
 
   /** The browser moves the cursor inside the active node by itself, for example on Left. */

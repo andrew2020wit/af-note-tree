@@ -1,11 +1,17 @@
+import { isBoldAtCursor, isRangeBold, type Range, trimText } from './formatted-text';
 import { parseNodes } from './note-format';
-import { getNode, hasChildren, type NoteNode, type Range, removeEmptyLeaves } from './note-node';
+import { getNode, hasChildren, type NoteNode, removeEmptyLeaves, setNodeText } from './note-node';
 
 /** Selection inside the active node. Equal offsets mean a cursor. */
 export interface TextSelection {
   readonly kind: 'text';
   readonly anchorOffset: number;
   readonly focusOffset: number;
+  /**
+   * The format that the user has chosen for the text typed next. It is valid until the cursor moves.
+   * Without it, typed text looks like the text before the cursor.
+   */
+  readonly isTypingBold?: boolean;
 }
 
 /** Selection of whole nodes with their subtrees, from the active node to the focus node. */
@@ -30,7 +36,7 @@ export function createEditorState(noteText: string, activeNodeIndex = 0): Editor
     contents.push({ depth: 0, text: '' });
   }
 
-  const nodes = contents.map(({ depth, text }, i): NoteNode => ({ id: i, depth, text }));
+  const nodes = contents.map((content, i): NoteNode => ({ id: i, ...content }));
   const existingNodeIndex = nodes[activeNodeIndex] ? activeNodeIndex : 0;
 
   return {
@@ -68,6 +74,25 @@ export function getTextRange(selection: TextSelection): Range {
   };
 }
 
+/** Whether text typed now would be bold. Text typed instead of a selection looks like its start. */
+export function isTypingBold(state: EditorState): boolean {
+  const { selection } = state;
+
+  if (selection.kind === 'nodes') {
+    return false;
+  }
+
+  const { start, end } = getTextRange(selection);
+  const activeNode = getActiveNode(state);
+
+  return (
+    selection.isTypingBold ??
+    (start < end
+      ? isRangeBold(activeNode, { start, end: start + 1 })
+      : isBoldAtCursor(activeNode, start))
+  );
+}
+
 /** Selected nodes with their subtrees. Without a node selection, the active subtree. */
 export function getSelectedNodeRange(state: EditorState): Range {
   const focusNodeIndex =
@@ -88,11 +113,11 @@ export function getSelectedNodeRange(state: EditorState): Range {
 export function cleanUpInactiveNodes(state: EditorState): EditorState {
   const activeNode = getActiveNode(state);
 
-  const trimmedNodes = state.nodes.map((node) => {
-    const text = node.text.trim();
-
-    return node === activeNode || node.text === text ? node : { ...node, text };
-  });
+  const trimmedNodes = state.nodes.map((node) =>
+    node === activeNode || node.text === node.text.trim()
+      ? node
+      : setNodeText(node, trimText(node)),
+  );
   const nodes = removeEmptyLeaves(trimmedNodes, activeNode);
 
   if (nodes.length === state.nodes.length && nodes.every((node, i) => node === state.nodes[i])) {
