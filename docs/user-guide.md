@@ -1,6 +1,6 @@
 # AF Note Tree: user guide
 
-> This guide is for version 1.5.0 for Windows, Linux and macOS.
+> This guide is for version 1.6.0 for Windows, Linux and macOS.
 > In other languages: [Українська](user-guide.uk.md), [Русский](user-guide.ru.md).
 > There is also a short [video guide](video-guide.mp4).
 
@@ -21,7 +21,7 @@ There are no headings as a separate element: a parent node serves as a heading.
 
 Download the file for your system from the [releases page](https://github.com/andrew2020wit/af-note-tree/releases):
 
-- **Windows**: “AF-Note-Tree-Setup-1.5.0.exe”. Run it and choose a folder for the program. The installer
+- **Windows**: “AF-Note-Tree-Setup-1.6.0.exe”. Run it and choose a folder for the program. The installer
   is not signed, so Windows may warn you about an unknown publisher.
 - **Linux**: the file “.deb” for Debian, Ubuntu and similar systems, or the file
   “.AppImage” for the others. Allow the AppImage to run as a program, then start it: it needs no
