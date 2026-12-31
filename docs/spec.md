@@ -758,6 +758,11 @@ is told the reason of a failure.
 Settings are in `settings.json` in the user data folder of the application, outside the
 library. The file is written as described in [Reliable writes](#41-reliable-writes).
 
+The folder is `af-note-tree` in the folder of the system for data of applications, for example
+`%APPDATA%` on Windows. Development uses `af-note-tree-development`. Versions up to 1.6.0 used the names
+`AF Note Tree` and `AF Note Tree Development`: if only such a folder is there, it is renamed at the start.
+If that fails, the application starts with default settings, and the previous folder stays as it was.
+
 - A missing or invalid value gets its default, and a number outside its limits gets the
   nearest limit. Other values are kept.
 - A damaged file never prevents startup. The defaults are used, the user is told about it,
@@ -832,6 +837,12 @@ contrast of the text is too low.
   certificate. The program for macOS has a signature without an identity, because Apple silicon does not
   start programs without any. The licenses of the application, Electron, Chromium and the bundled
   packages are in the folder of the program, and on macOS in the folder of its resources.
+- Files and folders of the application have names in lower case without spaces: `af-note-tree.exe`, the
+  folder of the program, `af-note-tree.app`, the installers, the user data folder. Files that come from
+  Electron keep their names. The name for people is “AF Note Tree”: in windows, shortcuts, menus and the
+  installer.
+- The installer for Windows moves a program that is in the folder `AF Note Tree`, used up to version
+  1.6.0, to the folder `af-note-tree` next to it. A silent installation keeps the previous folder.
 - On macOS the application has a menu, because Cmd+C, Cmd+V and Cmd+Q work only through it. The menu
   cannot reload the page: that would lose the text that is not written yet. All other shortcuts use
   Ctrl, as on other systems. Only a click uses Cmd instead, because macOS takes a click with Ctrl for a

@@ -13,6 +13,7 @@ The application is fully tested on Windows. On Linux and macOS it is tested only
   captions and no sound
 - [User guide](docs/user-guide.md), also in [Ukrainian](docs/user-guide.uk.md) and
   [Russian](docs/user-guide.ru.md)
+- [Changelog](changelog.md): what changed in each version
 - [Specification](docs/spec.md): behavior, data formats, technical decisions
 - [Instructions for agents](AGENTS.md)
 

@@ -15,6 +15,7 @@ import { packagedRendererUrl } from './renderer-location';
 import { registerRendererScheme, serveRenderer } from './renderer-protocol';
 import { JsonFileStore } from './settings/json-file-store';
 import { parseLocalState, parseSettings } from './settings/settings-format';
+import { prepareUserDataFolder } from './settings/user-data-folder';
 import { WindowClosing } from './window-closing';
 
 const developmentServerUrl = app.isPackaged
@@ -32,9 +33,9 @@ if (customUserDataFolderPath) {
   const userDataFolderPath = path.resolve(customUserDataFolderPath);
   mkdirSync(userDataFolderPath, { recursive: true });
   app.setPath('userData', userDataFolderPath);
-} else if (!app.isPackaged) {
+} else {
   // Keep development away from the settings and the lock of the installed application.
-  app.setPath('userData', `${app.getPath('userData')} Development`);
+  app.setPath('userData', prepareUserDataFolder(app.getPath('appData'), !app.isPackaged));
 }
 
 registerRendererScheme();

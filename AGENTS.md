@@ -15,6 +15,8 @@ Stack: Electron, TypeScript, Angular, system git.
   [docs/user-guide.ru.md](docs/user-guide.ru.md) (Russian).
 - [docs/video-guide.mp4](docs/video-guide.mp4): video guide, made by the script in `video`. Every version
   of the file stays in the git history, so replace it only when the project owner asks for it.
+- [changelog.md](changelog.md): changes that matter to users, in English. Add them to “Unreleased” in the
+  same change. A release gives this section its version and date.
 - [readme.md](readme.md): index of the documentation. Keep details out of it.
 
 ## Code layout
@@ -58,7 +60,8 @@ Stack: Electron, TypeScript, Angular, system git.
   with temporary folders and its own git configuration.
 - `video`: script that records the video guide with the packaged application, see
   [video/scenario.md](video/scenario.md). All words of the video are in `texts.ts`, apart from the scenes.
-- `build`: sources of the icon and the icon itself, for electron-builder.
+- `build`: sources of the icon and the icon itself, for electron-builder. `installer.nsh` changes the
+  installer for Windows. The configuration itself is in `electron-builder.js`.
 - `.github/workflows/release.yml`: builds and publishes a release on GitHub, for Windows, Linux and
   macOS.
 
@@ -112,6 +115,8 @@ only when the project owner asks for a release.
   must ship in `node_modules` belongs in `dependencies`.
 - Keep TypeScript on 6.0 until Angular supports a newer version.
 - Never test against a real user library or real settings. Use temporary folders.
+- Names of files and folders of the application are in lower case without spaces, see “Technology” in the
+  spec.
 - End-to-end tests wait for a state of the page, never for a fixed time, and use their own data
   for copying and pasting: the clipboard belongs to the user. So does the keyboard layout: never
   switch it, only send the window a message, see `e2e/keyboard-language.spec.ts`.

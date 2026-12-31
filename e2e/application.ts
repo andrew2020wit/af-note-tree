@@ -20,9 +20,9 @@ const executablePath = path.resolve('release', findExecutable());
 function findExecutable(): string {
   switch (process.platform) {
     case 'win32':
-      return 'win-unpacked/AF Note Tree.exe';
+      return 'win-unpacked/af-note-tree.exe';
     case 'darwin':
-      return `${process.arch === 'arm64' ? 'mac-arm64' : 'mac'}/AF Note Tree.app/Contents/MacOS/AF Note Tree`;
+      return `${process.arch === 'arm64' ? 'mac-arm64' : 'mac'}/af-note-tree.app/Contents/MacOS/af-note-tree`;
     default:
       return 'linux-unpacked/af-note-tree';
   }

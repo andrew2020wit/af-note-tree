@@ -21,7 +21,7 @@ There are no headings as a separate element: a parent node serves as a heading.
 
 Download the file for your system from the [releases page](https://github.com/andrew2020wit/af-note-tree/releases):
 
-- **Windows**: “AF-Note-Tree-Setup-1.6.0.exe”. Run it and choose a folder for the program. The installer
+- **Windows**: “af-note-tree-setup-1.6.0.exe”. Run it and choose a folder for the program. The installer
   is not signed, so Windows may warn you about an unknown publisher.
 - **Linux**: the file “.deb” for Debian, Ubuntu and similar systems, or the file
   “.AppImage” for the others. Allow the AppImage to run as a program, then start it: it needs no
@@ -29,7 +29,8 @@ Download the file for your system from the [releases page](https://github.com/an
 - **macOS**: the file with “arm64” for Apple silicon, or with “x64” for Intel. Open
   it and drag the application to the Applications folder. The application is not signed by a known
   developer, so macOS does not open it at first. Try to open it once, then press “Open Anyway” in System
-  Settings, Privacy & Security.
+  Settings, Privacy & Security. If you have version 1.6.0 or earlier, delete “AF Note Tree” from the
+  Applications folder: the new one is called “af-note-tree” there.
 
 The history of changes needs [git](https://git-scm.com). Your name and email must be set in it. If
 they are not, the application will show you the commands when you do a full save.
