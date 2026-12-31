@@ -49,6 +49,8 @@ export interface Settings {
   languageMarkerSeconds: number;
   /** Suggests the rest of the word that is being typed, from the words of the book. */
   isWordCompletionEnabled: boolean;
+  /** Shift+Tab puts this line at the cursor. When it is empty, nothing is inserted. */
+  insertedText: string;
 }
 
 export const defaultNoteColors: NoteColors = { text: null, background: null, cursor: null };
@@ -71,6 +73,7 @@ export const defaultSettings: Settings = {
   isLanguageMarkerEnabled: true,
   languageMarkerSeconds: 3,
   isWordCompletionEnabled: true,
+  insertedText: ' => ',
 };
 
 export interface NumberLimits {

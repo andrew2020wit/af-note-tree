@@ -31,8 +31,6 @@ export type VisibilityCommand = (state: EditorState, isFocusModeOn: boolean) => 
 /** Keys that work the same with selected text and with selected nodes. */
 const commonCommands: Partial<Record<string, EditorCommand>> = {
   Enter: splitNode,
-  Tab: indentNodes,
-  'Shift+Tab': outdentNodes,
   'Alt+ArrowUp': moveToPreviousSibling,
   'Alt+ArrowDown': moveToNextSibling,
   'Alt+ArrowLeft': moveToParent,
@@ -46,6 +44,8 @@ const nodeSelectionCommands: Partial<Record<string, VisibilityCommand>> = {
   // Typing does nothing, but the browser would scroll the note by a page.
   ' ': (state) => state,
   'Shift+ ': (state) => state,
+  Tab: indentNodes,
+  'Shift+Tab': outdentNodes,
   Backspace: deleteSelection,
   'Ctrl+Backspace': deleteSelection,
   Delete: deleteSelection,
@@ -73,7 +73,7 @@ const nodeSelectionCommands: Partial<Record<string, VisibilityCommand>> = {
 
 /**
  * The command of the pressed keys, see `getShortcut`. Returns `null` for other keys, and for
- * those that the browser handles inside the text, for example Backspace in the middle of it.
+ * those that work inside the text, for example Backspace or Tab in the middle of it.
  */
 export function findShortcutCommand(
   state: EditorState,
@@ -90,7 +90,7 @@ export function findShortcutCommand(
   );
 }
 
-/** Keys that leave the text of the active node at its start or end. */
+/** Keys that work with nodes instead of the text when the cursor is at its start or end. */
 function findTextEdgeCommand(
   state: EditorState,
   { anchorOffset, focusOffset }: TextSelection,
@@ -101,6 +101,10 @@ function findTextEdgeCommand(
   const isAtEnd = focusOffset === getActiveNode(state).text.length;
 
   switch (shortcut) {
+    case 'Tab':
+      return isAtStart && isCollapsed ? indentNodes : null;
+    case 'Shift+Tab':
+      return isAtStart && isCollapsed ? outdentNodes : null;
     case 'Backspace':
     case 'Shift+Backspace':
     case 'Ctrl+Backspace':

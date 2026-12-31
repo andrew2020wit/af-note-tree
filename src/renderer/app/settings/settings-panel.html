@@ -254,6 +254,29 @@
     </p>
 
     <app-setting-row
+      label="Shift+Tab inserts"
+      controlId="inserted-text"
+      [defaultText]="'“' + defaults.insertedText + '”'"
+      [isChanged]="settings().insertedText !== defaults.insertedText"
+      (resetRequested)="change({ insertedText: defaults.insertedText })"
+    >
+      <input
+        id="inserted-text"
+        class="text-field"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        aria-describedby="inserted-text-hint"
+        [value]="settings().insertedText"
+        #insertedText
+        (input)="change({ insertedText: insertedText.value })"
+      />
+    </app-setting-row>
+    <p class="hint" id="inserted-text-hint">
+      Spaces count too. At the start of a node Shift+Tab moves the node one level up instead.
+    </p>
+
+    <app-setting-row
       label="Autosave after"
       controlId="autosave-delay"
       [defaultText]="defaults.autosaveDelayMilliseconds / 1000 + ' s'"

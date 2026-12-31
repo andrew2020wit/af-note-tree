@@ -146,6 +146,20 @@ describe('SettingsPanel', () => {
     expect(fakeBridge.settings.isWordCompletionEnabled).toBe(false);
   });
 
+  it('changes the text for Shift+Tab, keeps its spaces and returns the default', () => {
+    expect(getField('inserted-text').value).toBe(' => ');
+    expect(findResetButton('Shift+Tab inserts')).toBeNull();
+    type('inserted-text', ' - ');
+    expect(fakeBridge.settings.insertedText).toBe(' - ');
+    type('inserted-text', '');
+    expect(fakeBridge.settings.insertedText).toBe('');
+
+    findResetButton('Shift+Tab inserts')!.click();
+    TestBed.tick();
+    expect(fakeBridge.settings.insertedText).toBe(' => ');
+    expect(getField('inserted-text').value).toBe(' => ');
+  });
+
   it('switches the appearance and focus mode', () => {
     element.querySelector<HTMLInputElement>('[value="dark"]')!.click();
     getField('focus-mode').click();

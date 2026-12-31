@@ -49,6 +49,7 @@ const settingParsers: FieldParsers<Settings> = {
   isLanguageMarkerEnabled: parseBoolean,
   languageMarkerSeconds: numberWithin(settingLimits.languageMarkerSeconds),
   isWordCompletionEnabled: parseBoolean,
+  insertedText: parseLine,
 };
 
 const windowStateParsers: FieldParsers<WindowState> = {
@@ -113,6 +114,11 @@ function parseBoolean(value: unknown): boolean | undefined {
 
 function parseText(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
+/** Unlike other texts, it may be empty or have only spaces. */
+function parseLine(value: unknown): string | undefined {
+  return typeof value === 'string' && !/[\r\n]/.test(value) ? value : undefined;
 }
 
 function parseTextList(value: unknown): string[] | undefined {

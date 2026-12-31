@@ -127,8 +127,10 @@ After a restart the tabs open again.
 | Enter at the start of a node | add an empty node above |
 | Backspace at the start of a node | merge with the previous node |
 | Delete at the end of a node | join the next node |
-| Tab | make the node a child of the previous node of the same level; accept a [suggested word](#word-completion) if there is one |
-| Shift+Tab | move the node one level up, right after its parent |
+| Tab at the start of a node | make the node a child of the previous node of the same level |
+| Tab in the middle or at the end | accept a [suggested word](#word-completion) if there is one |
+| Shift+Tab at the start of a node | move the node one level up, right after its parent |
+| Shift+Tab in the middle or at the end | insert “ => ”, or another text from the [settings](#settings) |
 | Up / Down | go to the adjacent visible line |
 | Page Up / Page Down | go one screen up or down |
 | Home / End | go to the start or end of the visible line |
@@ -142,6 +144,9 @@ After a restart the tabs open again.
 | F8 | turn focus mode on or off |
 
 The keyboard shortcuts cannot be changed yet.
+
+For Tab and Shift+Tab the start of a node is the place before its first character. If long text takes
+several lines, the starts of the other lines do not count. In an empty node both keys change the level.
 
 If a node has children, they stay with the second part when it is split, and go to the previous node
 when it is merged. The order of the lines does not change.
@@ -217,8 +222,7 @@ it, or just go on typing.
 - A suggestion appears after the third letter, at the end of the text of a node. There is none if the book
   has too many different words with this beginning.
 - Esc hides the suggestion until the end of the word. Ctrl+Z takes back an accepted one.
-- While you see a suggestion, Tab does not nest the node. Press Esc first, or move the cursor. Without a
-  suggestion Tab works as always.
+- Without a suggestion Tab does nothing here. To nest the node, go to its start first.
 - Words with digits are never suggested, so parts of most passwords and keys do not appear.
 
 You can turn the suggestions off in the [settings](#settings): Word completion.
@@ -343,6 +347,7 @@ where you were.
 | Keyboard language | the mark of the [input language](#input-language) near the cursor |
 | Show language after | how many seconds after you last typed the language mark appears: from 1 to 60, 3 by default |
 | Word completion | [suggestions](#word-completion) of words while you type |
+| Shift+Tab inserts | the text that Shift+Tab puts at the cursor, together with its spaces; if the field is empty, nothing is inserted |
 | Autosave after | how many seconds of pause before the text is written to disk |
 | Library | the library folder |
 

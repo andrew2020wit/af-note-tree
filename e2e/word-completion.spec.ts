@@ -47,7 +47,7 @@ test('Tab accepts the common beginning of the words of the book', async ({
   await expect(completion).toBeHidden();
 });
 
-test('Tab changes the depth when there is no suggestion', async ({
+test('Tab and Shift+Tab change the depth only at the start of a node', async ({
   testFolders,
   startApplication,
 }) => {
@@ -70,7 +70,8 @@ test('Tab changes the depth when there is no suggestion', async ({
   await expect(completion).toBeHidden();
   await application.type('т');
   await expect(completion).toBeHidden();
-  await application.press('Tab');
+  // There is nothing to accept at the end of the text, so the first Tab does nothing.
+  await application.press('Tab', 'Home', 'Tab', 'End');
   await expect.poll(readFile).toBe('настройка\n\tнаст\nнастройки\n\tнастройку\n');
 
   // So does a movement of the cursor.
@@ -79,10 +80,16 @@ test('Tab changes the depth when there is no suggestion', async ({
   await application.press('Home', 'End');
   await expect(completion).toBeHidden();
   await application.press('Shift+Tab');
-  await expect.poll(readFile).toBe('настройка\nнаст нас\nнастройки\n\tнастройку\n');
+  await application.type('x');
+  await expect.poll(readFile).toBe('настройка\n\tнаст нас => x\nнастройки\n\tнастройку\n');
+  await application.press('Home', 'Shift+Tab');
+  await expect.poll(readFile).toBe('настройка\nнаст нас => x\nнастройки\n\tнастройку\n');
 });
 
-test('the completion can be switched off', async ({ testFolders, startWithNote }) => {
+test('the completion and the text for Shift+Tab can be changed', async ({
+  testFolders,
+  startWithNote,
+}) => {
   const application = await startWithNote('настройка\nTwo\n');
   const completion = application.page.locator('.completion');
   await application.press('Enter');
@@ -91,13 +98,18 @@ test('the completion can be switched off', async ({ testFolders, startWithNote }
 
   await application.press('Control+,');
   await application.page.getByRole('switch', { name: 'Word completion' }).click();
+  await application.page.getByRole('textbox', { name: 'Shift+Tab inserts' }).fill(' - ');
   await application.press('Escape');
   await expect(application.activeNode).toBeFocused();
   await application.type(' нас');
-  await application.press('Tab');
-  await application.expectNodes('настройка', 'нас нас', 'Two');
+  await application.press('Tab', 'Shift+Tab');
+  await application.type('x');
+  await application.expectNodes('настройка', 'нас нас - x', 'Two');
   await expect(completion).toBeHidden();
   await application.close();
-  expect((await testFolders.readSettings()).isWordCompletionEnabled).toBe(false);
-  expect(await readNote(testFolders.libraryPath, 'aaaaaaaa')).toBe('настройка\n\tнас нас\nTwo\n');
+  expect(await testFolders.readSettings()).toMatchObject({
+    isWordCompletionEnabled: false,
+    insertedText: ' - ',
+  });
+  expect(await readNote(testFolders.libraryPath, 'aaaaaaaa')).toBe('настройка\nнас нас - x\nTwo\n');
 });

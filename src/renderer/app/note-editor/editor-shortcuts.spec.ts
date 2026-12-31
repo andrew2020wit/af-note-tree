@@ -20,6 +20,16 @@ describe('findShortcutCommand', () => {
     expect(findShortcutCommand(selectText(state, 3, 0), 'Backspace')).toBeNull();
   });
 
+  it('changes the depth only with the cursor at the start of the text', () => {
+    for (const shortcut of ['Tab', 'Shift+Tab']) {
+      expect(findShortcutCommand(state, shortcut)).not.toBeNull();
+      expect(findShortcutCommand(selectAllNodes(state), shortcut)).not.toBeNull();
+      expect(findShortcutCommand(selectText(state, 1, 1), shortcut)).toBeNull();
+      expect(findShortcutCommand(selectText(state, 3, 3), shortcut)).toBeNull();
+      expect(findShortcutCommand(selectText(state, 3, 0), shortcut)).toBeNull();
+    }
+  });
+
   it('does not let the browser scroll while whole nodes are selected', () => {
     const stateWithNodes = selectAllNodes(state);
 

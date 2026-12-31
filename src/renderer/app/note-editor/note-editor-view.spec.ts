@@ -94,9 +94,38 @@ describe('NoteEditorView', () => {
     expect(press('Enter').defaultPrevented).toBe(true);
     expect(getPageLines()).toEqual(['A', 'B', '', 'C']);
 
-    type('x');
     press('Tab');
+    type('x');
     expect(describeState(note.state())).toEqual(['A', '\tB', '\t\tx|', 'C']);
+  });
+
+  it('keeps the depth and the focus on Tab inside the text', () => {
+    press('Enter');
+    type('x');
+    expect(press('Tab').defaultPrevented).toBe(true);
+    expect(describeState(note.state())).toEqual(['A', '\tB', '\tx|', 'C']);
+  });
+
+  it('inserts the text from the settings with Shift+Tab as one undo step', async () => {
+    type(' C');
+    expect(press('Tab', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(describeState(note.state())).toEqual(['A', '\tB C => |', 'C']);
+    expect(getPageLines()).toEqual(['A', 'B C => ', 'C']);
+    press('z', { ctrlKey: true });
+    expect(describeState(note.state())).toEqual(['A', '\tB C|', 'C']);
+
+    await TestBed.inject(SettingsState).change({ insertedText: '' });
+    expect(press('Tab', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(describeState(note.state())).toEqual(['A', '\tB C|', 'C']);
+  });
+
+  it('moves the node up with Shift+Tab at the start of its text', () => {
+    note.execute((state) => ({ ...state, selection: cursorAt(0) }));
+    TestBed.tick();
+    fixture.componentInstance.focus();
+    press('Tab', { shiftKey: true });
+
+    expect(describeState(note.state())).toEqual(['A', '|B', 'C']);
   });
 
   it('leaves keys inside the text to the browser', () => {
@@ -439,16 +468,9 @@ describe('NoteEditorView', () => {
       expect(getCompletion()).toBeNull();
     });
 
-    it('leaves Tab to the depth of the node when there is nothing to accept', () => {
-      press('Enter');
-      type('x');
-      press('Tab');
-      expect(describeState(note.state())).toEqual(['A', '\tB нас', '\t\tx|', 'C']);
-    });
-
-    it('never takes Shift+Tab', () => {
+    it('is not accepted with Shift+Tab', () => {
       press('Tab', { shiftKey: true });
-      expect(describeState(note.state())).toEqual(['A', 'B нас|', 'C']);
+      expect(describeState(note.state())).toEqual(['A', '\tB нас => |', 'C']);
       expect(getCompletion()).toBeNull();
     });
 
@@ -516,7 +538,7 @@ describe('NoteEditorView', () => {
       expect(marker.hidden).toBe(false);
     });
 
-    it('gives Tab back when there is no space to show it', () => {
+    it('is not accepted when there is no space to show it', () => {
       press('Home');
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
         new DOMRect(0, 0, 100, 20),

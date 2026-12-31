@@ -36,6 +36,7 @@ describe('parseSettings', () => {
       isLanguageMarkerEnabled: false,
       languageMarkerSeconds: 10,
       isWordCompletionEnabled: false,
+      insertedText: ' — ',
     };
 
     expect(parseSettings(settings)).toEqual(settings);
@@ -54,6 +55,7 @@ describe('parseSettings', () => {
       isLanguageMarkerEnabled: 'no',
       languageMarkerSeconds: '10',
       isWordCompletionEnabled: 'yes',
+      insertedText: 'two\nlines',
       unknownField: true,
     };
 
@@ -69,6 +71,10 @@ describe('parseSettings', () => {
       fontSize: 40,
       autosaveDelayMilliseconds: 500,
     });
+  });
+
+  it.each(['', ' '])('keeps the inserted text %j', (insertedText) => {
+    expect(parseSettings({ insertedText }).insertedText).toBe(insertedText);
   });
 
   it('reads the settings of version 1.3.0, which have no pictures', () => {

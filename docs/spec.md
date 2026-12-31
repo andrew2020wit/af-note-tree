@@ -324,8 +324,10 @@ Key bindings are fixed in v1.
 | Enter in an empty node | Nothing, unless the node has children: then as at the end. |
 | Backspace at the start | Merge the node with the previous one. |
 | Delete at the end | Merge the next node into this one, with its children. |
-| Tab | Accept the [suggested end of the word](#58-word-completion) while there is one. Otherwise make the node a child of its previous sibling. Does nothing without one. |
-| Shift+Tab | Reverse of Tab: move the node one level up, right after its parent. |
+| Tab at the start | Make the node a child of its previous sibling. Does nothing without one. |
+| Tab in the middle or at the end | Accept the [suggested end of the word](#58-word-completion). Does nothing without one. |
+| Shift+Tab at the start | Reverse of Tab: move the node one level up, right after its parent. |
+| Shift+Tab in the middle or at the end | Insert the text from the [settings](#8-settings), ` => ` by default. |
 | Up / Down | Move by visible lines, within a node and between nodes. |
 | Page Up / Page Down | Move by the height of the window. |
 | Home / End | Move to the start / end of the visible line. |
@@ -348,9 +350,15 @@ When a node with children is split, the children go to the second part. When a n
 merged on Backspace, it joins the previous visible node, which also receives its
 children. None of these operations, including Delete, changes the order of lines.
 
-Shift+Tab does not change other nodes: the siblings below the moved node stay with
-their parent, so the node moves below them. Tab and Shift+Tab apply to all selected
-nodes. Shift+Tab does nothing when they belong to different parents.
+The start for Tab and Shift+Tab is the place before the first character of the node, not the start of
+every visible line. An empty node has only this place, so there both keys change the depth.
+
+When Shift+Tab changes the depth, it does not change other nodes: the siblings below the moved node stay
+with their parent, so the node moves below them. While whole nodes are selected, Tab and Shift+Tab change
+the depth of all of them. Shift+Tab does nothing when they belong to different parents.
+
+The inserted text is one undo step. It replaces selected text, like a paste, wherever the selection
+begins. Tab does nothing with selected text. The keys never move the focus out of the note.
 
 Keys that move the cursor inside the text and are not in the table, such as Ctrl+Left, work as
 in any text field. Keys that move up and down keep the horizontal position of the cursor, also
@@ -528,17 +536,18 @@ So the common part of the forms comes first, and the user types the ending:
 This is not a real analysis of words, so the suggested part is sometimes longer or shorter than the
 root. Simulated on the Russian user guide, 47 % of the suggestions are right, compared with 24 % when the
 most frequent whole word is suggested, and Tab saves 16 % of key presses. A suggestion remains after
-0.5 % of finished words, so it rarely takes Tab away from changing the depth.
+0.5 % of finished words. It never takes Tab away from changing the depth, which works only at the start of
+a node.
 
 **When it is shown.**
 
 - It appears only after a letter is typed at the end of the text of a node. It disappears when the
-  cursor moves, and after any other change, for example Backspace or undo. So Tab changes the depth, as
-  always, when the user has just come to a node.
-- Escape hides it until the end of the word. Shift+Tab always changes the depth.
+  cursor moves, and after any other change, for example Backspace or undo.
+- Escape hides it until the end of the word. Shift+Tab does not accept it, and inserts its own text after
+  the typed letters.
 - An accepted suggestion is one undo step: Ctrl+Z returns the letters that were typed.
 - It never moves the text and takes no mouse events. If it does not fit into the window, it is not shown,
-  and Tab changes the depth.
+  and Tab does nothing.
 - It is hidden while the text of the note does not have the focus, and during unfinished text of an input
   method. The language marker is hidden while there is a suggestion.
 - It is on by default and is switched off in the settings.
@@ -704,7 +713,9 @@ Measured on 1000 notes of 100 nodes (about 6 MB): one scan takes 2 to 4 ms, so t
 - autosave delay;
 - focus mode on / off;
 - keyboard language marker on / off, and how many seconds after the last typing it appears;
-- word completion on / off.
+- word completion on / off;
+- text that Shift+Tab inserts: one line, ` => ` by default. Its spaces are kept. When it is empty, nothing is
+  inserted.
 
 Defaults and limits are in `src/shared/settings.ts`. A color or a font that is not set
 follows the appearance of the application.

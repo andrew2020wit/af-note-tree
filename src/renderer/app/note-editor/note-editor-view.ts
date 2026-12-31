@@ -615,6 +615,12 @@ export class NoteEditorView {
     }
 
     switch (shortcut) {
+      case 'Tab':
+        // There is nothing to accept, but the browser would move the focus out of the note.
+        return true;
+      case 'Shift+Tab':
+        this.run((state) => pasteText(state, this.settings().insertedText));
+        return true;
       case 'Ctrl+Z':
         this.undo();
         return true;
