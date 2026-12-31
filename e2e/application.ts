@@ -185,7 +185,8 @@ export class TestApplication {
   }
 
   async waitUntilClosed(): Promise<void> {
-    await this.electronApplication.waitForEvent('close');
+    // Only the time of the whole test is limited.
+    await this.electronApplication.waitForEvent('close', { timeout: 0 });
   }
 
   /** Ends what a failed test has left, without the questions of the application. */
