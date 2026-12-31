@@ -3,7 +3,7 @@
 Changes that matter to users, the newest version first. The
 [releases page](https://github.com/andrew2020wit/af-note-tree/releases) has earlier versions.
 
-## Unreleased
+## 1.9.0 (2026-12-31)
 
 ### Added
 

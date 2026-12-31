@@ -1,6 +1,6 @@
 name: Release
 
-# A tag such as v1.8.0 builds the installers for all systems and publishes a release with them.
+# A tag such as v1.9.0 builds the installers for all systems and publishes a release with them.
 # A manual run only builds them: the installers are in the artifacts of the run.
 on:
   push:
