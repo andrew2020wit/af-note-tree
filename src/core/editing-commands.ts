@@ -164,8 +164,20 @@ function toggleBoldNodes(state: EditorState): EditorState {
   return { ...state, nodes: state.nodes.toSpliced(start, end - start, ...changedNodes) };
 }
 
-/** Enter: adds an empty node or splits the active one, depending on the cursor position. */
+/**
+ * Enter: adds an empty node or splits the active one, depending on the cursor position. When the
+ * active node has children, the new node becomes the first of them.
+ */
 export function splitNode(state: EditorState): EditorState {
+  return splitActiveNode(state, hasChildren(state.nodes, state.activeNodeIndex));
+}
+
+/** Shift+Enter: the same, but the new node is always a sibling. */
+export function splitNodeIntoSiblings(state: EditorState): EditorState {
+  return splitActiveNode(state, false);
+}
+
+function splitActiveNode(state: EditorState, isNewNodeChild: boolean): EditorState {
   const { nodes, activeNodeIndex, selection, nextNodeId } = state;
 
   if (selection.kind === 'nodes') {
@@ -190,14 +202,21 @@ export function splitNode(state: EditorState): EditorState {
     return deleteSelection(state);
   }
 
-  if (isAtEnd) {
-    const newNodeIndex = findSubtreeEnd(nodes, activeNodeIndex);
+  if (isAtEnd || (isNewNodeChild && !isAtStart)) {
+    const newNodeIndex = isNewNodeChild
+      ? activeNodeIndex + 1
+      : findSubtreeEnd(nodes, activeNodeIndex);
+    const newNode: NoteNode = {
+      id: nextNodeId,
+      depth: isNewNodeChild ? depth + 1 : depth,
+      ...(isAtEnd ? { text: '' } : textAfter),
+    };
 
     return {
       ...state,
       nodes: nodes
         .with(activeNodeIndex, setNodeText(activeNode, textBefore))
-        .toSpliced(newNodeIndex, 0, { id: nextNodeId, depth, text: '' }),
+        .toSpliced(newNodeIndex, 0, newNode),
       activeNodeIndex: newNodeIndex,
       selection: createCursor(0),
       nextNodeId: nextNodeId + 1,

@@ -8,6 +8,7 @@ import {
   mergeWithPreviousNode,
   outdentNodes,
   splitNode,
+  splitNodeIntoSiblings,
 } from './editing-commands';
 import { createEditorState, findRememberedNodeIndex } from './editor-state';
 import {
@@ -62,15 +63,29 @@ describe('createEditorState', () => {
 });
 
 describe('splitNode', () => {
-  it('adds the next sibling after the subtree when the cursor is at the end', () => {
-    expect(run(['A|', '\tA1', 'B'], splitNode)).toEqual(['A', '\tA1', '|', 'B']);
+  it('adds the next sibling when the cursor is at the end', () => {
+    expect(run(['A', '\tA1|', 'B'], splitNode)).toEqual(['A', '\tA1', '\t|', 'B']);
   });
 
-  it('splits in the middle, and children go to the second part', () => {
+  it('adds the first child at the end of a node with children', () => {
+    expect(run(['A|', '\tA1', '\t\tA1a', 'B'], splitNode)).toEqual([
+      'A',
+      '\t|',
+      '\tA1',
+      '\t\tA1a',
+      'B',
+    ]);
+  });
+
+  it('splits a node without children into siblings', () => {
+    expect(run(['A', '\tone| two', 'B'], splitNode)).toEqual(['A', '\tone', '\t| two', 'B']);
+  });
+
+  it('moves the rest of a node with children to its new first child', () => {
     expect(run(['A', '\tone| two', '\t\tC'], splitNode, moveToParent)).toEqual([
-      'A|',
-      '\tone',
-      '\ttwo',
+      'A',
+      '\tone|',
+      '\t\ttwo',
       '\t\tC',
     ]);
   });
@@ -81,6 +96,7 @@ describe('splitNode', () => {
 
   it('replaces the selected text', () => {
     expect(run(['one| two |three'], splitNode)).toEqual(['one', '|three']);
+    expect(run(['one| two |three', '\tA'], splitNode)).toEqual(['one', '\t|three', '\tA']);
     expect(run(['|all|', '\tA'], splitNode)).toEqual(['|', '\tA']);
   });
 
@@ -88,8 +104,36 @@ describe('splitNode', () => {
     expect(run(['A', '|', 'B'], splitNode)).toEqual(['A', '|', 'B']);
   });
 
-  it('adds a sibling after an empty node with children', () => {
-    expect(run(['|', '\tA'], splitNode)).toEqual(['', '\tA', '|']);
+  it('adds the first child to an empty node with children', () => {
+    expect(run(['|', '\tA'], splitNode)).toEqual(['', '\t|', '\tA']);
+  });
+
+  it('does nothing while whole nodes are selected', () => {
+    expect(run(['A|', '\tA1', 'B'], selectTo(0), splitNode)).toEqual(['>A', '\tA1', 'B']);
+  });
+});
+
+describe('splitNodeIntoSiblings', () => {
+  it('adds the next sibling after the subtree when the cursor is at the end', () => {
+    expect(run(['A|', '\tA1', 'B'], splitNodeIntoSiblings)).toEqual(['A', '\tA1', '|', 'B']);
+    expect(run(['|', '\tA'], splitNodeIntoSiblings)).toEqual(['', '\tA', '|']);
+  });
+
+  it('splits in the middle, and children go to the second part', () => {
+    expect(run(['A', '\tone| two', '\t\tC'], splitNodeIntoSiblings, moveToParent)).toEqual([
+      'A|',
+      '\tone',
+      '\ttwo',
+      '\t\tC',
+    ]);
+  });
+
+  it('adds an empty node above when the cursor is at the start', () => {
+    expect(run(['A', '|B', '\tB1'], splitNodeIntoSiblings)).toEqual(['A', '|', 'B', '\tB1']);
+  });
+
+  it('does nothing in an empty node without children', () => {
+    expect(run(['A', '|', 'B'], splitNodeIntoSiblings)).toEqual(['A', '|', 'B']);
   });
 });
 

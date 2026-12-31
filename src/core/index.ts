@@ -8,6 +8,7 @@ export {
   mergeWithPreviousNode,
   outdentNodes,
   splitNode,
+  splitNodeIntoSiblings,
   toggleBold,
 } from './editing-commands';
 export {

@@ -22,6 +22,7 @@ import {
   selectNodes,
   selectText,
   splitNode,
+  splitNodeIntoSiblings,
   type TextSelection,
   toggleBold,
 } from '../../../core';
@@ -32,6 +33,7 @@ export type VisibilityCommand = (state: EditorState, isFocusModeOn: boolean) => 
 /** Keys that work the same with selected text and with selected nodes. */
 const commonCommands: Partial<Record<string, EditorCommand>> = {
   Enter: splitNode,
+  'Shift+Enter': splitNodeIntoSiblings,
   'Alt+ArrowUp': moveToPreviousSibling,
   'Alt+ArrowDown': moveToNextSibling,
   'Alt+ArrowLeft': moveToParent,

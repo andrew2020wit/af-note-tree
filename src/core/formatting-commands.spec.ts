@@ -121,6 +121,12 @@ describe('commands keep bold text', () => {
     expect(describeState(noteEditor.state)).toEqual(['a<b>b|c</b>d']);
   });
 
+  it('when a part of a node becomes its first child', () => {
+    const noteEditor = createEditor('a<b>b|c</b>d', '\tA');
+    noteEditor.execute(splitNode);
+    expect(describeState(noteEditor.state)).toEqual(['a<b>b</b>', '\t|<b>c</b>d', '\tA']);
+  });
+
   it('when text is deleted', () => {
     const noteEditor = createEditor('<b>a|b</b>c|d<b>e</b>');
     noteEditor.execute(deleteSelection);

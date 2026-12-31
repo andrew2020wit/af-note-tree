@@ -99,6 +99,18 @@ describe('NoteEditorView', () => {
     expect(describeState(note.state())).toEqual(['A', '\tB', '\t\tx|', 'C']);
   });
 
+  it('adds a child with Enter and a sibling with Shift+Enter', () => {
+    note.execute((state) => ({ ...state, activeNodeIndex: 0, selection: cursorAt(1) }));
+    TestBed.tick();
+    fixture.componentInstance.focus();
+    press('Enter');
+    expect(describeState(note.state())).toEqual(['A', '\t|', '\tB', 'C']);
+
+    press('z', { ctrlKey: true });
+    expect(press('Enter', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(describeState(note.state())).toEqual(['A', '\tB', '|', 'C']);
+  });
+
   it('keeps the depth and the focus on Tab inside the text', () => {
     press('Enter');
     type('x');
@@ -307,6 +319,14 @@ describe('NoteEditorView', () => {
 
     it('shows everything that a command and undo bring', () => {
       press('Enter');
+      type('New');
+      expect(getVisibleLines()).toEqual(['A', 'New', 'A1', 'A2', 'B', 'C']);
+
+      press('z', { ctrlKey: true });
+      press('z', { ctrlKey: true });
+      expect(getVisibleLines()).toEqual(['A', 'A1', 'A2', 'B', 'C']);
+
+      press('Enter', { shiftKey: true });
       type('New');
       expect(getVisibleLines()).toEqual(['A', 'New', 'B', 'C']);
 

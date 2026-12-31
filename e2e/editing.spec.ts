@@ -50,7 +50,7 @@ test('a tree is typed with structural keys', async ({ testFolders, startWithNote
 test('nodes are split and merged', async ({ startWithNote }) => {
   const application = await startWithNote('One two\n\tChild\nThree\n');
   await application.press('Home', ...Array.from({ length: 3 }, () => 'ArrowRight'));
-  await application.press('Enter');
+  await application.press('Shift+Enter');
   await application.expectNodes('One', ' two', 'Child', 'Three');
 
   // At the start: an empty node above, which disappears when the cursor leaves it.
@@ -69,6 +69,24 @@ test('nodes are split and merged', async ({ startWithNote }) => {
   await application.expectNodes('One two', 'Child', 'Three');
   await application.press('Control+Shift+z');
   await application.expectNodes('One twoChild', 'Three');
+});
+
+test('Enter adds a child to a node with children, and Shift+Enter adds a sibling', async ({
+  testFolders,
+  startWithNote,
+}) => {
+  const application = await startWithNote('One two\n\tChild\nThree\n');
+  await application.press('End', 'Enter');
+  await application.type('First');
+  await application.press('ArrowUp', 'End', 'Shift+Enter');
+  await application.type('Next');
+  await application.press('Control+Home', ...Array.from({ length: 3 }, () => 'ArrowRight'));
+  await application.press('Enter');
+  await application.expectNodes('One', ' two', 'First', 'Child', 'Next', 'Three');
+
+  await expect
+    .poll(() => readNote(testFolders.libraryPath, 'aaaaaaaa'))
+    .toBe('One\n\ttwo\n\tFirst\n\tChild\nNext\nThree\n');
 });
 
 test('the cursor moves by lines, siblings, parents and children', async ({ startWithNote }) => {

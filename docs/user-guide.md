@@ -123,9 +123,10 @@ After a restart the tabs open again.
 
 | Key | Action |
 |---|---|
-| Enter at the end of a node | create the next node |
-| Enter in the middle of the text | split the node in two |
+| Enter at the end of a node | create the next node; if the node has children, create its first child |
+| Enter in the middle of the text | split the node in two; if the node has children, the second part becomes its first child |
 | Enter at the start of a node | add an empty node above |
+| Shift+Enter | the same as Enter, but the new node is always of the same level |
 | Backspace at the start of a node | merge with the previous node |
 | Delete at the end of a node | join the next node |
 | Tab at the start of a node | make the node a child of the previous node of the same level |
@@ -150,8 +151,9 @@ The keyboard shortcuts cannot be changed yet.
 For Tab and Shift+Tab the start of a node is the place before its first character. If long text takes
 several lines, the starts of the other lines do not count. In an empty node both keys change the level.
 
-If a node has children, they stay with the second part when it is split, and go to the previous node
-when it is merged. The order of the lines does not change.
+If a node has children, Enter in the middle of its text leaves them with the first part, and Shift+Enter
+gives them to the second part. When a node is merged, its children go to the previous node. The order of the
+lines does not change.
 
 An open note always has one active node. The application remembers the node where you stopped and
 takes you back to it. A new note opens at its first node.

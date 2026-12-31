@@ -8,6 +8,7 @@ import {
   mergeWithPreviousNode,
   outdentNodes,
   splitNode,
+  splitNodeIntoSiblings,
 } from './editing-commands';
 import { createEditorState, type EditorState, getActiveNode } from './editor-state';
 import { moveSelectedNodes, moveSelectedText } from './move-commands';
@@ -146,6 +147,7 @@ function runRandomAction(noteEditor: NoteEditor, random: (limit: number) => numb
 
   const actions: (() => void)[] = [
     () => noteEditor.execute(splitNode),
+    () => noteEditor.execute(splitNodeIntoSiblings),
     () => noteEditor.execute((state) => mergeWithPreviousNode(state, isFocusModeOn)),
     () => noteEditor.execute(mergeWithNextNode),
     () => noteEditor.execute(indentNodes),

@@ -344,10 +344,11 @@ Key bindings are fixed in v1.
 
 | Key | Action |
 |---|---|
-| Enter at the end | Create an empty next sibling and make it active. |
-| Enter in the middle | Split the node at the cursor. |
+| Enter at the end | Create an empty node and make it active: the first child if the node has children, otherwise the next sibling. |
+| Enter in the middle | Split the node at the cursor. The second part becomes the first child if the node has children, otherwise the next sibling. |
 | Enter at the start | Create an empty node above and make it active. |
 | Enter in an empty node | Nothing, unless the node has children: then as at the end. |
+| Shift+Enter | The same as Enter, but the new node is always a sibling, also when the node has children. |
 | Backspace at the start | Merge the node with the previous one. |
 | Delete at the end | Merge the next node into this one, with its children. |
 | Tab at the start | Make the node a child of its previous sibling. Does nothing without one. |
@@ -373,9 +374,10 @@ Key bindings are fixed in v1.
 | Ctrl+Tab / Ctrl+Shift+Tab | Switch to the next / previous tab. Works everywhere in the window. |
 | Ctrl+W | Close the current tab. Works everywhere in the window. |
 
-When a node with children is split, the children go to the second part. When a node is
-merged on Backspace, it joins the previous visible node, which also receives its
-children. None of these operations, including Delete, changes the order of lines.
+When a node with children is split with Enter, the children stay with the first part, after the
+second one. With Shift+Enter they go to the second part. At the end of the node, Shift+Enter puts the new
+sibling after all its children. When a node is merged on Backspace, it joins the previous visible node,
+which also receives its children. None of these operations, including Delete, changes the order of lines.
 
 The start for Tab and Shift+Tab is the place before the first character of the node, not the start of
 every visible line. An empty node has only this place, so there both keys change the depth.
@@ -389,7 +391,7 @@ begins. Tab does nothing with selected text. The keys never move the focus out o
 
 Keys that move the cursor inside the text and are not in the table, such as Ctrl+Left, work as
 in any text field. Keys that move up and down keep the horizontal position of the cursor, also
-across shorter lines. Enter with Shift or Ctrl does nothing. Letter keys are found on any
+across shorter lines. Enter with Ctrl does nothing. Letter keys are found on any
 keyboard layout.
 
 Cut, copy, paste and delete work on text within a node and on whole selected

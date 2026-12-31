@@ -3,6 +3,15 @@
 Changes that matter to users, the newest version first. The
 [releases page](https://github.com/andrew2020wit/af-note-tree/releases) has earlier versions.
 
+## Unreleased
+
+### Changed
+
+- Enter in a node with children now adds its first child instead of the next node of the same level. In the
+  middle of the text, the rest of the text goes to this child. Nodes without children, and Enter at the start
+  of a node, work as before.
+- Shift+Enter does what Enter did before: the new node is always of the same level.
+
 ## 1.7.0 (2026-12-31)
 
 ### Added
