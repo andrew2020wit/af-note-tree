@@ -3,7 +3,7 @@
 AF Note Tree is a desktop application for text notes organized as a tree.
 Stack: Electron, TypeScript, Angular, system git.
 
-**Status:** version 1.6.0. Everything planned for v1 and v2 is done.
+**Status:** version 1.7.0. Everything planned for v1 and v2 is done.
 
 ## Documents
 

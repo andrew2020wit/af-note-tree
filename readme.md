@@ -3,7 +3,7 @@
 A desktop application for text notes organized as a tree, where each note is itself a
 tree of short text lines. Notes are stored as plain text files with git history.
 
-**Status:** version 1.6.0 for Windows, Linux and macOS. Installers are on the [releases page](https://github.com/andrew2020wit/af-note-tree/releases).
+**Status:** version 1.7.0 for Windows, Linux and macOS. Installers are on the [releases page](https://github.com/andrew2020wit/af-note-tree/releases).
 
 The application is fully tested on Windows. On Linux and macOS it is tested only by automated tests.
 

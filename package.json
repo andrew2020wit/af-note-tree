@@ -1,7 +1,7 @@
 {
   "name": "af-note-tree",
   "productName": "AF Note Tree",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "desktopName": "af-note-tree.desktop",
   "description": "Desktop application for text notes organized as a tree",
   "author": {

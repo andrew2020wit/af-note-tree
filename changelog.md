@@ -3,7 +3,7 @@
 Changes that matter to users, the newest version first. The
 [releases page](https://github.com/andrew2020wit/af-note-tree/releases) has earlier versions.
 
-## Unreleased
+## 1.7.0 (2026-12-31)
 
 ### Added
 
@@ -18,7 +18,7 @@ Changes that matter to users, the newest version first. The
   - the program is `af-note-tree.exe` on Windows and `af-note-tree.app` on macOS;
   - it is installed into the folder `af-note-tree` on Windows, and `/opt/af-note-tree` from the `.deb`
     package;
-  - the installers are named like `af-note-tree-setup-1.6.0.exe`.
+  - the installers are named like `af-note-tree-setup-1.7.0.exe`.
 
   Windows, shortcuts and menus still show the name “AF Note Tree”.
 - Settings are in the folder `af-note-tree`. The previous folder, `AF Note Tree`, is renamed at the first
