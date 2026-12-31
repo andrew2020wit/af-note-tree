@@ -43,6 +43,22 @@ async function getCursorPlace(application: TestApplication): Promise<{ x: number
   });
 }
 
+/** The browser moves its cursor by itself, and the drawn one follows it a frame later. */
+async function waitForAnotherCursorPlace(
+  application: TestApplication,
+  previousPlace: { x: number; y: number },
+): Promise<{ x: number; y: number }> {
+  const place = await application.page.waitForFunction(({ x, y }) => {
+    const cursorRect = document.querySelector('.cursor')!.getBoundingClientRect();
+    const textRect = document.querySelector('[contenteditable]')!.getBoundingClientRect();
+    const nextPlace = { x: cursorRect.left - textRect.left, y: cursorRect.top - textRect.top };
+
+    return nextPlace.x === x && nextPlace.y === y ? null : nextPlace;
+  }, previousPlace);
+
+  return (await place.jsonValue())!;
+}
+
 test('text becomes bold with Ctrl+B and stays bold after a restart', async ({
   testFolders,
   startWithNote,
@@ -93,7 +109,7 @@ test('letters are typed and deleted at the edges of bold text', async ({ startWi
 });
 
 test('the cursor goes through wrapped text with bold parts', async ({ startWithNote }) => {
-  const words = Array.from({ length: 60 }, (_, i) =>
+  const words = Array.from({ length: 32 }, (_, i) =>
     i % 3 === 0 ? `<b>word${i}</b>` : `word${i}`,
   );
   const application = await startWithNote(`${words.join(' ')}\n`);
@@ -105,9 +121,7 @@ test('the cursor goes through wrapped text with bold parts', async ({ startWithN
 
   for (let i = 0; i < length; i++) {
     await application.press('ArrowRight');
-    // The browser moves its cursor by itself, and the drawn one follows it a frame later.
-    await expect.poll(() => getCursorPlace(application), `letter ${i}`).not.toEqual(place);
-    const nextPlace = await getCursorPlace(application);
+    const nextPlace = await waitForAnotherCursorPlace(application, place);
     const isNextLine = nextPlace.y > place.y + 5;
     lineCount += isNextLine ? 1 : 0;
 

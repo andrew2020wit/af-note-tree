@@ -63,7 +63,7 @@ Stack: Electron, TypeScript, Angular, system git.
 - `video`: script that records the video guide with the packaged application, see
   [video/scenario.md](video/scenario.md). All words of the video are in `texts.ts`, apart from the scenes.
 - `build`: sources of the icon and the icon itself, for electron-builder. `installer.nsh` changes the
-  installer for Windows. The configuration itself is in `electron-builder.js`.
+  installer for Windows. The configuration itself is in `electron-builder.ts`.
 - `.github/workflows/release.yml`: builds and publishes a release on GitHub, for Windows, Linux and
   macOS.
 

@@ -1,5 +1,7 @@
 import process from 'node:process';
 
+import type { Configuration } from 'electron-builder';
+
 /** Next to the program, where the licenses of Electron and Chromium are placed too. */
 const licenses = [
   { from: 'LICENSE', to: 'license.txt' },
@@ -10,9 +12,10 @@ const licenses = [
  * Names of files and folders are in lower case and without spaces. The name for people is
  * “AF Note Tree”.
  *
- * @type {import('electron-builder').Configuration}
+ * This file must not be called `electron-builder.js`: Windows looks for commands in the current folder
+ * first, and would run it instead of the program with the same name.
  */
-export default {
+const configuration: Configuration = {
   appId: 'com.af-note-tree.app',
   // The `.deb` package names its folder in `/opt` after the product, and there is no other option for it.
   productName: process.platform === 'linux' ? 'af-note-tree' : 'AF Note Tree',
@@ -71,3 +74,5 @@ export default {
     extraResources: licenses,
   },
 };
+
+export default configuration;
