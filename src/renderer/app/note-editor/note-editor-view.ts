@@ -632,7 +632,7 @@ export class NoteEditorView {
 
     return name === null
       ? 'The note of this link is not in the book any more'
-      : `${name}\nCtrl+click to open`;
+      : `${name}\n${isMacOS() ? 'Cmd' : 'Ctrl'}+click to open`;
   }
 
   /** The link under the pointer. */
@@ -870,7 +870,11 @@ export class NoteEditorView {
 
 /** On macOS a click with Ctrl is a right click, so Cmd takes its place. */
 function isLinkClick({ ctrlKey, metaKey }: MouseEvent): boolean {
-  return navigator.userAgent.includes('Mac') ? metaKey : ctrlKey;
+  return isMacOS() ? metaKey : ctrlKey;
+}
+
+function isMacOS(): boolean {
+  return navigator.userAgent.includes('Mac');
 }
 
 /** Some Windows programs do not understand other line breaks. */

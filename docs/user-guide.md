@@ -219,7 +219,7 @@ A book with links cannot be opened in version 1.8.0 and earlier.
 ### Menu of the right mouse button
 
 The right mouse button in the text of a note opens a menu: make text bold, and make, open or remove a link.
-The same menu opens with the menu key.
+On Windows and Linux the same menu opens with the menu key.
 
 ### Moving with the mouse
 

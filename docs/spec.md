@@ -666,7 +666,7 @@ text.
 
 ### 5.11 Context menu
 
-The right mouse button and the menu key open a menu with actions for the text: bold text, and making,
+The right mouse button and the menu key, which macOS does not have, open a menu with actions for the text: bold text, and making,
 opening and removing a link. They do the same as their keys. A press outside the selection moves the cursor
 there first. Actions that have nothing to work with are disabled.
 

@@ -100,8 +100,13 @@ startWithNotes('the menu makes text bold and works with links', async ({ applica
   await expect(page.locator('.text b')).toHaveText('ideas');
   await expect(application.activeNode).toBeFocused();
 
-  // The selection is still there, also for the menu key.
-  await application.press('Shift+F10');
+  // The selection is still there, also for the menu key. macOS has no such key.
+  if (process.platform === 'darwin') {
+    await page.locator('.text b').click({ button: 'right' });
+  } else {
+    await application.press('Shift+F10');
+  }
+
   await getMenuItem(page, 'Link to a note…').click();
   await page.getByRole('option', { name: 'Third' }).click();
   await expect(link).toHaveText('ideas');
