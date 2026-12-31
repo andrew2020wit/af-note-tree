@@ -105,6 +105,11 @@ h1 {
   font-weight: 700;
 }
 
+/* It belongs to the application, not to the note with its own background. */
+app-context-menu {
+  color-scheme: light dark;
+}
+
 /* The text is above the cursor, so that a thick cursor does not hide letters. */
 .text {
   position: relative;

@@ -19,7 +19,7 @@ function serializeWith(change: object): string {
 
 describe('book format', () => {
   it('writes the documented format', () => {
-    expect(serializeBook(content)).toBe(`{
+    expect(serializeBook(content, 1)).toBe(`{
   "formatVersion": 1,
   "name": "Work",
   "notes": [
@@ -38,8 +38,12 @@ describe('book format', () => {
 `);
   });
 
-  it('reads what it writes', () => {
-    expect(parseBook(serializeBook(content))).toEqual({ status: 'available', content });
+  it.each([1, 2])('reads what it writes in the format %i', (formatVersion) => {
+    expect(parseBook(serializeBook(content, formatVersion))).toEqual({
+      status: 'available',
+      formatVersion,
+      content,
+    });
   });
 
   it.each([
@@ -64,7 +68,7 @@ describe('book format', () => {
   });
 
   it('reports a newer format', () => {
-    expect(parseBook(serializeWith({ formatVersion: 2, notes: 'unknown' }))).toEqual({
+    expect(parseBook(serializeWith({ formatVersion: 3, notes: 'unknown' }))).toEqual({
       status: 'unreadable',
       problem: 'newerFormatVersion',
     });

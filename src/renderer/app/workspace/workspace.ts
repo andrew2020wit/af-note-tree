@@ -15,6 +15,8 @@ import { WindowClosing } from '../closing/window-closing';
 import { Confirmation } from '../confirmation/confirmation';
 import { findDigit, isCommaKey, isLetterKey } from '../keyboard';
 import { LibraryChange } from '../library/library-change';
+import { NoteChooser } from '../note-links/note-chooser';
+import { NoteLinks } from '../note-links/note-links';
 import { NoteTree } from '../note-tree/note-tree';
 import { NoteTreeState } from '../note-tree/note-tree-state';
 import { NoteTreeToolbar } from '../note-tree/note-tree-toolbar';
@@ -35,7 +37,15 @@ const resizeStep = 20;
 @Component({
   selector: 'app-workspace',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NoteTree, NoteTreeToolbar, NoteView, SearchDialog, SettingsPanel, TabStrip],
+  imports: [
+    NoteChooser,
+    NoteTree,
+    NoteTreeToolbar,
+    NoteView,
+    SearchDialog,
+    SettingsPanel,
+    TabStrip,
+  ],
   templateUrl: './workspace.html',
   styleUrl: './workspace.css',
   host: { '(document:keydown)': 'handleKeyDown($event)' },
@@ -51,6 +61,7 @@ export class Workspace {
   private readonly windowClosing = inject(WindowClosing);
   private readonly noteConflicts = inject(NoteConflicts);
   private readonly librarySearch = inject(LibrarySearch);
+  private readonly noteLinks = inject(NoteLinks);
   private readonly libraryChange = inject(LibraryChange);
   private readonly noteTree = viewChild.required(NoteTree);
   private readonly noteView = viewChild.required(NoteView);
@@ -98,6 +109,7 @@ export class Workspace {
 
       if (isInterrupted) {
         this.librarySearch.close();
+        this.noteLinks.stopChoosing();
       }
 
       if (wasInterrupted && !isInterrupted) {
@@ -156,6 +168,7 @@ export class Workspace {
       event.isComposing ||
       this.confirmation.request() ||
       this.libraryChange.isActive() ||
+      this.noteLinks.isChoosing() ||
       this.isInterrupted()
     ) {
       return;

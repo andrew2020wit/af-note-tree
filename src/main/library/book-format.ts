@@ -2,7 +2,11 @@ import type { BookProblem, NoteTreeItem } from '../../shared/library';
 import { flattenNotes } from '../../shared/note-tree';
 import { isIdentifier } from './identifiers';
 
-const formatVersion = 1;
+/** Of a new book. It stays while nothing in the book needs a newer one. */
+export const initialFormatVersion = 1;
+/** Earlier versions of the application would remove links to notes, so they must not open the book. */
+export const linkFormatVersion = 2;
+const newestFormatVersion = linkFormatVersion;
 
 export interface BookContent {
   name: string;
@@ -10,9 +14,10 @@ export interface BookContent {
 }
 
 export type ParsedBook =
-  { status: 'available'; content: BookContent } | { status: 'unreadable'; problem: BookProblem };
+  | { status: 'available'; formatVersion: number; content: BookContent }
+  | { status: 'unreadable'; problem: BookProblem };
 
-export function serializeBook({ name, notes }: BookContent): string {
+export function serializeBook({ name, notes }: BookContent, formatVersion: number): string {
   return `${JSON.stringify({ formatVersion, name, notes: notes.map(toStoredNote) }, null, 2)}\n`;
 }
 
@@ -30,7 +35,9 @@ export function parseBook(text: string): ParsedBook {
     return { status: 'unreadable', problem: 'invalidBookFile' };
   }
 
-  if (Number(value['formatVersion']) > formatVersion) {
+  const formatVersion = Number(value['formatVersion']);
+
+  if (formatVersion > newestFormatVersion) {
     return { status: 'unreadable', problem: 'newerFormatVersion' };
   }
 
@@ -47,7 +54,7 @@ export function parseBook(text: string): ParsedBook {
     return { status: 'unreadable', problem: 'invalidBookFile' };
   }
 
-  return { status: 'available', content: { name, notes } };
+  return { status: 'available', formatVersion, content: { name, notes } };
 }
 
 function toStoredNote({ id, name, children }: NoteTreeItem): object {

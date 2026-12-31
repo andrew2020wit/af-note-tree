@@ -1,0 +1,72 @@
+<dialog
+  [appModalDialog]="isOpen()"
+  aria-label="Link to a note"
+  closedby="any"
+  (beforetoggle)="handleToggle($event)"
+  (close)="finishDismissal()"
+>
+  @if (isOpen()) {
+    <div class="field">
+      <app-icon name="search" />
+      <input
+        #queryInput
+        type="text"
+        role="combobox"
+        aria-label="Link to a note of this book"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        aria-controls="linked-notes"
+        [attr.aria-activedescendant]="selectedIndex() === -1 ? null : getResultId(selectedIndex())"
+        placeholder="Link to a note of this book"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="query()"
+        (input)="setQuery(queryInput.value)"
+        (keydown)="handleKeyDown($event)"
+      />
+    </div>
+
+    <!-- The field keeps the focus, so that the keyboard works after a click too. -->
+    <div
+      #noteList
+      id="linked-notes"
+      class="results"
+      role="listbox"
+      aria-label="Notes"
+      [hidden]="results().length === 0"
+      (mousedown)="$event.preventDefault()"
+    >
+      @for (result of results(); track result.note.reference.noteId; let i = $index) {
+        <button
+          type="button"
+          class="result name-result"
+          role="option"
+          tabindex="-1"
+          [id]="getResultId(i)"
+          [attr.aria-selected]="i === selectedIndex()"
+          (click)="choose(i)"
+        >
+          <span class="text">
+            @for (segment of result.segments; track $index) {
+              @if (segment.isMatch) {
+                <mark>{{ segment.text }}</mark>
+              } @else {
+                <span>{{ segment.text }}</span>
+              }
+            }
+          </span>
+          <span class="path">{{ getNotePath(result) }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="footer">
+      <span role="status">{{ statusText() }}</span>
+      <span class="keys" aria-hidden="true">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> select</span>
+        <span><kbd>Enter</kbd> link</span>
+        <span><kbd>Esc</kbd> close</span>
+      </span>
+    </div>
+  }
+</dialog>

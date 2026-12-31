@@ -21,8 +21,15 @@ export {
   isTypingBold,
   type TextSelection,
 } from './editor-state';
-export { type FormattedText, type Range, splitIntoSegments } from './formatted-text';
-export { removeMarkup } from './markup';
+export { type FormattedText, type NoteLink, type Range, splitIntoSegments } from './formatted-text';
+export {
+  canLinkSelection,
+  findClosestLink,
+  findSelectedLinks,
+  linkSelection,
+  unlinkSelection,
+} from './link-commands';
+export { hasNoteLinks, removeMarkup } from './markup';
 export {
   findNodePlace,
   moveSelectedNodes,

@@ -15,9 +15,9 @@ export function replaceForbiddenCharacters(text: string): string {
 }
 
 /**
- * Reads nodes from the note file format: one line per node, leading tabs for depth, `<b>` for bold.
- * Accepts any text. Uneven indentation is corrected and other HTML tags are removed, so the result
- * is always valid.
+ * Reads nodes from the note file format: one line per node, leading tabs for depth, tags for bold
+ * text and links. Accepts any text. Uneven indentation is corrected and other HTML tags are removed,
+ * so the result is always valid.
  */
 export function parseNodes(text: string): NodeContent[] {
   return parseLines(text, parseMarkup);

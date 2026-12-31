@@ -30,9 +30,9 @@ export function getNode<Content extends NodeContent>(
 }
 
 export function setNodeText({ id, depth }: NoteNode, formattedText: FormattedText): NoteNode {
-  const { text, boldRanges } = formattedText;
+  const { text, boldRanges, links } = formattedText;
 
-  return boldRanges ? { id, depth, text, boldRanges } : { id, depth, text };
+  return { id, depth, text, ...(boldRanges && { boldRanges }), ...(links && { links }) };
 }
 
 /** Index after the last descendant of the node. */

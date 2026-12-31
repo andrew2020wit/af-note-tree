@@ -180,10 +180,10 @@ describe('clipboard', () => {
 
   it('pastes the format', () => {
     const noteEditor = createEditor('a|b');
-    noteEditor.execute((state) => pasteMarkup(state, ' <b>x</b> <i>y</i>'));
+    noteEditor.execute((state) => pasteMarkup(state, ' <b>x</b> <i>y</i>', () => false));
     expect(describeState(noteEditor.state)).toEqual(['a <b>x</b> y|b']);
 
-    noteEditor.execute((state) => pasteMarkup(state, 'C\n\t<b>D</b>'));
+    noteEditor.execute((state) => pasteMarkup(state, 'C\n\t<b>D</b>', () => false));
     expect(describeState(noteEditor.state)).toEqual(['a <b>x</b> yb', 'C', '\t<b>D</b>|']);
   });
 

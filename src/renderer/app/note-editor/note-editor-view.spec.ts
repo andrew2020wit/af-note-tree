@@ -7,6 +7,7 @@ import { APPLICATION_BRIDGE } from '../application-bridge.token';
 import { FakeApplicationBridge } from '../testing/fake-application-bridge';
 import { SettingsState } from '../settings/settings-state';
 import { addLayoutStubs } from '../testing/layout-stubs';
+import { NoteLinks } from '../note-links/note-links';
 import { BookWords } from '../word-completion/book-words';
 import { NoteEditorView } from './note-editor-view';
 import { OpenNote } from './open-note';
@@ -183,6 +184,121 @@ describe('NoteEditorView', () => {
     press('b', { ctrlKey: true });
     type('z');
     expect(note.text()).toBe('A\n\tB<b>xy</b>z\nC\n');
+  });
+
+  describe('links', () => {
+    const linkText = '<a href="k3f9x2ab">link</a>';
+
+    async function openNote(text: string): Promise<void> {
+      note = new OpenNote({ bookId: 'work', noteId: 'other' }, text, 0);
+      fixture.componentRef.setInput('note', note);
+      await fixture.whenStable();
+      fixture.componentInstance.focus();
+    }
+
+    function pressLink(options: MouseEventInit): void {
+      // In jsdom everything to the right of this place is the scroll bar.
+      const clientX = -1;
+      getElement()
+        .querySelector('.text a')!
+        .dispatchEvent(
+          new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX, ...options }),
+        );
+    }
+
+    function getMenuItems(): string[] {
+      return [...getElement().querySelectorAll('[role="menuitem"]:enabled span')].map(
+        (element) => element.textContent,
+      );
+    }
+
+    function openMenu(): void {
+      // The menu key. jsdom has no popovers and no places of characters.
+      getActiveElement().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    }
+
+    beforeEach(() => {
+      HTMLElement.prototype.showPopover = () => undefined;
+      HTMLElement.prototype.hidePopover = () => undefined;
+    });
+
+    it('open their notes with Ctrl and a click, and with Ctrl+Enter', async () => {
+      const open = vi.spyOn(TestBed.inject(NoteLinks), 'open').mockReturnValue(true);
+      await openNote(`A ${linkText}`);
+      pressLink({});
+      expect(open).not.toHaveBeenCalled();
+
+      pressLink({ ctrlKey: true });
+      expect(open).toHaveBeenCalledExactlyOnceWith({ bookId: 'work', noteId: 'k3f9x2ab' });
+
+      expect(press('Enter', { ctrlKey: true }).defaultPrevented).toBe(true);
+      expect(open).toHaveBeenCalledTimes(2);
+      press('Enter', { ctrlKey: true, repeat: true });
+      expect(open).toHaveBeenCalledTimes(2);
+      expect(note.text()).toBe(`A ${linkText}\n`);
+    });
+
+    it('are removed with Ctrl+Shift+K, and their text stays', async () => {
+      await openNote(`A ${linkText}`);
+      expect(getElement().querySelector('.text a')).not.toBeNull();
+      press('k', { ctrlKey: true, shiftKey: true });
+
+      expect(getElement().querySelector('.text a')).toBeNull();
+      expect(note.text()).toBe('A link\n');
+    });
+
+    it('are asked for with Ctrl+K only when text is selected', async () => {
+      const startChoosing = vi.spyOn(TestBed.inject(NoteLinks), 'startChoosing');
+      await openNote('Text');
+      expect(press('k', { ctrlKey: true }).defaultPrevented).toBe(true);
+      expect(startChoosing).not.toHaveBeenCalled();
+
+      press('a', { ctrlKey: true });
+      press('k', { ctrlKey: true });
+      expect(startChoosing).toHaveBeenCalledExactlyOnceWith(note);
+    });
+
+    it('have a menu that depends on the selection', async () => {
+      await openNote(`A ${linkText}`);
+      openMenu();
+      expect(getMenuItems()).toEqual([
+        'Bold',
+        'Link to a note…',
+        'Open the link',
+        'Remove the link',
+      ]);
+
+      await openNote('Text');
+      openMenu();
+      expect(getMenuItems()).toEqual(['Bold']);
+
+      press('a', { ctrlKey: true });
+      openMenu();
+      expect(getMenuItems()).toEqual(['Bold', 'Link to a note…']);
+      getElement().querySelector<HTMLElement>('[role="menuitem"]')!.click();
+      expect(note.text()).toBe('<b>Text</b>\n');
+    });
+
+    it('lose their address when they are pasted into a book without their notes', async () => {
+      await openNote('');
+      const clipboardData = {
+        getData: (type: string) => (type === 'text/plain' ? 'link' : linkText),
+      };
+      getActiveElement().dispatchEvent(
+        Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData }),
+      );
+
+      expect(note.text()).toBe('link\n');
+    });
+
+    it('never run anything from the file', async () => {
+      await openNote(
+        '<a href="javascript:run()" onclick="run()">a</a> <a onclick="run()" href="k3f9x2ab">b</a>',
+      );
+      const elements = [...getElement().querySelectorAll('.text *')];
+
+      expect(elements.map((element) => element.outerHTML)).toEqual(['<a>b</a>']);
+    });
   });
 
   it('shows typed tags as text', () => {

@@ -23,7 +23,8 @@ Stack: Electron, TypeScript, Angular, system git.
 
 - `src/core`: editor core (tree model, commands, undo, note file format). A note is a flat
   list of nodes with depth. Commands are pure functions run through `NoteEditor`.
-  `formatted-text.ts` has text with ranges of bold characters, `markup.ts` reads and writes its tags.
+  `formatted-text.ts` has text with ranges of bold characters and links, `markup.ts` reads and writes its
+  tags.
   The text of a node never has tags, so offsets are the same everywhere.
 - `src/main`: Electron main process (window, files, git, settings). `library/` works with
   library files and git, `settings/` with settings files. Both do not depend on Electron.
@@ -45,6 +46,8 @@ Stack: Electron, TypeScript, Angular, system git.
   note of `NoteTreeState` is the only source of the current tab. `dragging/` is shared by drags.
   `word-completion/` has `BookWords`: it counts the words of the current book in the background. What to
   suggest is decided by `WordVocabulary` of the core. `NoteEditorView` shows it, `NoteLayout` places it.
+  `note-links/` has links between notes: `NoteLinks` opens them and keeps the choice of a note,
+  `NoteChooser` is its window.
   `search/` has the search: `note-search.ts` scans texts, `LibrarySearch` keeps the state.
   `saving/` writes notes (`NoteWriter`), commits (`FullSave`), finds and resolves conflicts, and
   tracks unsaved notes. `closing/` is the part of closing the window that talks to the user.
@@ -110,6 +113,7 @@ only when the project owner asks for a release.
   version, and describe the change in the spec.
 - Text of notes, files and the clipboard is never read as HTML, see “Protection from code in notes” in the
   spec. The page gets it only through `writeText` or a text binding. ESLint and Trusted Types enforce this.
+  The only address in a note is the id of another note of the book. Never make a URL or a path of it.
 - Keep the editor core free of Angular, Electron and DOM imports, so it can be tested
   on its own. ESLint and `tsconfig.core.json` enforce this.
 - The renderer has no access to Node.js. To add a call to the main process, extend
@@ -135,6 +139,8 @@ only when the project owner asks for a release.
 - A picture may lie behind the text of the note. Check new marks on it, and give them stronger values
   under `:host(.with-picture)` in `note-view.css` when needed. The class `note-surface` paints it, and
   `ScrollPosition` keeps it together with the text.
+- Elements that `writeText` makes inside a node do not get the styles of the editor. Their styles are in
+  `styles.css`.
 - In high contrast mode the browser removes backgrounds. A state that is shown by a background
   needs a color of the system under `@media (forced-colors: active)`.
 - `ScrollPosition` and `NoteLayout` keep the text in place in the editor. Do not add

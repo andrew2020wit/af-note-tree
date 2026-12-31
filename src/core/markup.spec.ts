@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createFormattedText, type Range } from './formatted-text';
-import { parseMarkup, removeMarkup, serializeMarkup } from './markup';
+import { createFormattedText, type NoteLink, type Range } from './formatted-text';
+import { hasNoteLinks, parseMarkup, removeMarkup, serializeMarkup } from './markup';
 
 describe('parseMarkup', () => {
   it('reads bold text', () => {
@@ -71,12 +71,142 @@ describe('parseMarkup', () => {
     `<div a="${' b='.repeat(50_000)}`,
     `<div a=${'&amp;'.repeat(50_000)}`,
     `&${'amp;'.repeat(50_000)}`,
+    '<a href="k3f9x2ab">a</a>b'.repeat(50_000),
+    '<a href="k3f9x2ab"><b>'.repeat(50_000),
+    `<a${' href="k3f9x2ab"'.repeat(50_000)}`,
+    `<a x="${' href='.repeat(50_000)}"`,
   ])('reads a strange long text fast', (text) => {
     const startTime = performance.now();
     parseMarkup(text);
-    parseMarkup(`${text}>`);
+    serializeMarkup(parseMarkup(`${text}>`));
+    hasNoteLinks(`${text}>`);
 
     expect(performance.now() - startTime).toBeLessThan(500);
+  });
+});
+
+describe('links to notes', () => {
+  it('are read together with bold text', () => {
+    const markup = 'One <a href="k3f9x2ab">t<b>w</b>o</a><a href="p7m1q8zd">!</a>';
+
+    expect(parseMarkup(markup)).toEqual({
+      text: 'One two!',
+      boldRanges: [{ start: 5, end: 6 }],
+      links: [
+        { start: 4, end: 7, noteId: 'k3f9x2ab' },
+        { start: 7, end: 8, noteId: 'p7m1q8zd' },
+      ],
+    });
+    expect(serializeMarkup(parseMarkup(markup))).toBe(markup);
+    expect(removeMarkup(markup)).toBe('One two!');
+    expect(hasNoteLinks(markup)).toBe(true);
+  });
+
+  const link = (text: string): string => `<a href="k3f9x2ab">${text}</a>`;
+
+  it.each([
+    ['a missing end', '<a href="k3f9x2ab">a', link('a')],
+    ['a missing start', 'a</a>b', 'ab'],
+    ['no text', 'a<a href="k3f9x2ab"></a>b', 'ab'],
+    [
+      'tags that cross each other',
+      '<b>a<a href="k3f9x2ab">b</b>c</a>',
+      `<b>a</b>${link('<b>b</b>c')}`,
+    ],
+    ['the same link twice', link('a') + link('b'), link('ab')],
+    [
+      'a link inside a link',
+      `<a href="k3f9x2ab">a<a href="https://example.com">b</a>c</a>`,
+      `${link('a')}bc`,
+    ],
+    ['other attributes', '<a onclick="run()" style="top: 0" href="k3f9x2ab">a</a>', link('a')],
+  ])('are corrected when there is %s', (_name, markup, result) => {
+    expect(serializeMarkup(parseMarkup(markup))).toBe(result);
+  });
+
+  it.each([
+    'https://example.com',
+    '//example.com',
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    'java&#115;cript:alert(1)',
+    'data:text/html,x',
+    'file:///C:/Windows',
+    'af-note-tree://x',
+    '../k3f9x2ab',
+    '..\\..\\x',
+    '#k3f9x2ab',
+    'k3f9x2ab/',
+    ' k3f9x2ab',
+    'k3f9x2ab\u0000',
+    'K3F9X2AB',
+    'k3f9x2а'.concat('b'),
+    'k3f9x2a',
+    'k3f9x2abc',
+    '__proto__',
+    'constructor',
+    '',
+  ])('never lead to %j', (address) => {
+    for (const markup of [
+      `<a href="${address}">a</a>`,
+      `<a href='${address}'>a</a>`,
+      `<a href="${address}" title="k3f9x2ab">a</a>`,
+      `<a href="${address}" data-href="k3f9x2ab">a</a>`,
+    ]) {
+      expect(parseMarkup(markup).links, markup).toBeUndefined();
+      expect(hasNoteLinks(markup), markup).toBe(false);
+      expect(serializeMarkup(parseMarkup(markup))).not.toMatch(/<a /);
+    }
+  });
+
+  it('are not made from text that only looks like a link', () => {
+    const text = '<a href="k3f9x2ab">a</a>';
+    const markup = serializeMarkup({ text });
+
+    expect(markup).toBe('&lt;a href="k3f9x2ab">a&lt;/a>');
+    expect(parseMarkup(markup)).toEqual({ text });
+    expect(hasNoteLinks(markup)).toBe(false);
+    expect(parseMarkup('<<b></b>a href="k3f9x2ab">a').links).toBeUndefined();
+  });
+
+  it('have only ids of notes, whatever is written in the file', () => {
+    const parts = [
+      '<a href="k3f9x2ab">',
+      '<a href="javascript:run()">',
+      '<a ',
+      'href="k3f9x2ab"',
+      'href=',
+      'onclick="run()"',
+      '</a>',
+      '<b>',
+      '</b>',
+      '<img src=x onerror=run()>',
+      '<script>',
+      '&lt;',
+      '&amp;',
+      '<',
+      '>',
+      '"',
+      "'",
+      ' ',
+      'k3f9x2ab',
+      '/',
+    ];
+    const random = createRandom();
+
+    for (let i = 0; i < 50_000; i++) {
+      const markup = Array.from({ length: random(12) }, () => parts[random(parts.length)]).join('');
+      const formattedText = parseMarkup(markup);
+      const result = serializeMarkup(formattedText);
+
+      for (const { noteId } of formattedText.links ?? []) {
+        expect(noteId, markup).toMatch(/^[a-z0-9]{8}$/);
+      }
+
+      expect(removeMarkup(result), markup).toBe(formattedText.text);
+      expect(parseMarkup(result), markup).toEqual(formattedText);
+      expect(hasNoteLinks(result), markup).toBe(formattedText.links !== undefined);
+    }
   });
 });
 
@@ -104,6 +234,7 @@ describe('serializeMarkup', () => {
       'div',
       'a',
       'x',
+      'href="k3f9x2ab"',
       ' ',
       '=',
       '"',
@@ -122,7 +253,15 @@ describe('serializeMarkup', () => {
         start = end;
       }
 
-      const formattedText = createFormattedText(text, boldRanges);
+      const links: NoteLink[] = [];
+
+      for (let start = random(8); start < text.length;) {
+        const end = start + random(8);
+        links.push({ start, end, noteId: random(2) === 0 ? 'k3f9x2ab' : 'p7m1q8zd' });
+        start = end + random(3);
+      }
+
+      const formattedText = createFormattedText(text, boldRanges, links);
       const markup = serializeMarkup(formattedText);
       expect(parseMarkup(markup), markup).toEqual(formattedText);
       expect(removeMarkup(markup), markup).toBe(text);

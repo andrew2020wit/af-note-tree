@@ -40,5 +40,6 @@
     />
   </main>
 
+  <app-note-chooser (closed)="focusNote()" />
   <app-search-dialog (resultOpened)="focusNote()" (cancelled)="returnFocus()" />
 </div>

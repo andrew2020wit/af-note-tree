@@ -1,6 +1,6 @@
 import type { EditorState } from '../editor-state';
 import {
-  createUniformText,
+  createInsertedText,
   type FormattedText,
   isRangeBold,
   joinTexts,
@@ -77,13 +77,13 @@ function removeMarks(formattedText: FormattedText): FormattedText {
       );
 }
 
-/** Inside bold text the mark is bold too, so that it does not split the tags. */
+/** Inside bold text and links the mark belongs to them, so that it does not split the tags. */
 function addMark(formattedText: FormattedText, offset: number): FormattedText {
   const isInsideBold = isRangeBold(formattedText, { start: offset - 1, end: offset + 1 });
 
   return replaceRange(
     formattedText,
     { start: offset, end: offset },
-    createUniformText('|', isInsideBold),
+    createInsertedText(formattedText, { start: offset, end: offset }, '|', isInsideBold),
   );
 }

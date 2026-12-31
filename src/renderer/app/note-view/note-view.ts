@@ -47,6 +47,7 @@ const problemTexts: Record<TreeRowProblem, string> = {
     '[style.--note-background]': 'colors().background',
     '[style.--note-surface]': 'colors().surface',
     '[style.--note-cursor]': 'colors().cursor',
+    '[style.--note-link]': 'colors().link',
     '[style.--note-picture]': 'pictureLayers()',
     '[style.--note-font-size.px]': 'fontSize()',
   },

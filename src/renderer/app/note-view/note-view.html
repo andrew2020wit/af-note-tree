@@ -1,6 +1,6 @@
 @if (row(); as row) {
   @if (note(); as note) {
-    <app-note-editor [note]="note" [name]="row.name" />
+    <app-note-editor [note]="note" [name]="row.name" (noteOpened)="focus()" />
   } @else {
     <article #scrollArea tabindex="0" role="region" aria-label="Current selection">
       <div class="content">

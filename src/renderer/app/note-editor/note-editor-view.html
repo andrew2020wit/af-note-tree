@@ -12,6 +12,7 @@
   [style.--node-indent.px]="settings().childIndent"
   [class.dragging]="isDragging()"
   (mousedown)="handleMouseDown($event)"
+  (contextmenu)="openContextMenu($event)"
   (scroll)="layout().handleScroll(state())"
   (scrollend)="layout().removeHiddenSpace()"
 >
@@ -88,3 +89,5 @@
 
   <div #spaceBelow></div>
 </div>
+
+<app-context-menu [items]="menuItems()" (actionChosen)="runMenuAction($event)" />

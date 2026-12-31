@@ -32,6 +32,15 @@ export class NodeList {
     return textElement;
   }
 
+  /** Index of the node that has the element inside its text, or `-1`. */
+  findNodeIndexOf(element: Element): number {
+    const textElement = element.closest('.text');
+
+    return [...this.element.children].findIndex(
+      (nodeElement) => textElement !== null && nodeElement.contains(textElement),
+    );
+  }
+
   isHidden(nodeIndex: number): boolean {
     return this.getNodeElements(nodeIndex + 1)[nodeIndex]?.hidden !== false;
   }

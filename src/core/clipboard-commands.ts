@@ -8,7 +8,14 @@ import {
   isTypingBold,
   type TextSelection,
 } from './editor-state';
-import { createUniformText, type FormattedText, type Range, sliceText } from './formatted-text';
+import {
+  createFormattedText,
+  createInsertedText,
+  createUniformText,
+  type FormattedText,
+  type Range,
+  sliceText,
+} from './formatted-text';
 import { parseMarkup, serializeMarkup } from './markup';
 import {
   hasLineBreak,
@@ -31,12 +38,16 @@ export function getSelectionMarkup(state: EditorState): string | null {
   if (state.selection.kind === 'text') {
     const selectedText = getSelectedText(state, state.selection);
 
-    return selectedText.boldRanges ? serializeMarkup(selectedText) : null;
+    return hasFormat(selectedText) ? serializeMarkup(selectedText) : null;
   }
 
   const contents = getSelectedContents(state);
 
-  return contents.some((content) => content.boldRanges) ? serializeNodes(contents) : null;
+  return contents.some(hasFormat) ? serializeNodes(contents) : null;
+}
+
+function hasFormat({ boldRanges, links }: FormattedText): boolean {
+  return boldRanges !== undefined || links !== undefined;
 }
 
 function getSelectedText(state: EditorState, selection: TextSelection): FormattedText {
@@ -58,15 +69,44 @@ export function pasteText(state: EditorState, text: string): EditorState {
   const contents = parsePlainNodes(text);
   const lineText = hasLineBreak(text) ? (contents[0]?.text ?? '') : removeIndentation(text);
 
-  return pasteContents(state, contents, createUniformText(lineText, isTypingBold(state)));
+  const isBold = isTypingBold(state);
+  const singleLine =
+    state.selection.kind === 'text'
+      ? createInsertedText(getActiveNode(state), getTextRange(state.selection), lineText, isBold)
+      : createUniformText(lineText, isBold);
+
+  return pasteContents(state, contents, singleLine);
 }
 
-/** Pastes what `getSelectionMarkup` has returned, or anything else in the note file format. */
-export function pasteMarkup(state: EditorState, markup: string): EditorState {
-  const contents = parseNodes(markup);
-  const line = hasLineBreak(markup) ? contents[0] : parseMarkup(removeIndentation(markup));
+/**
+ * Pastes what `getSelectionMarkup` has returned, or anything else in the note file format. Links to
+ * notes that the book does not have become a usual text: the text may come from another book.
+ */
+export function pasteMarkup(
+  state: EditorState,
+  markup: string,
+  isNoteInBook: (noteId: string) => boolean,
+): EditorState {
+  const contents = parseNodes(markup).map((content): NodeContent => ({
+    depth: content.depth,
+    ...removeUnknownLinks(content, isNoteInBook),
+  }));
+  const line = hasLineBreak(markup)
+    ? contents[0]
+    : removeUnknownLinks(parseMarkup(removeIndentation(markup)), isNoteInBook);
 
   return pasteContents(state, contents, line ?? { text: '' });
+}
+
+function removeUnknownLinks(
+  { text, boldRanges = [], links = [] }: FormattedText,
+  isNoteInBook: (noteId: string) => boolean,
+): FormattedText {
+  return createFormattedText(
+    text,
+    boldRanges,
+    links.filter((link) => isNoteInBook(link.noteId)),
+  );
 }
 
 function removeIndentation(line: string): string {

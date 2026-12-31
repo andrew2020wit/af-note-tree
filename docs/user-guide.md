@@ -142,6 +142,9 @@ After a restart the tabs open again.
 | Alt+Left | go to the parent node |
 | Alt+Right | go to the first child node |
 | Ctrl+B | make text [bold](#bold-text), or back to normal |
+| Ctrl+K | make the selected text a [link to a note](#links-to-notes) |
+| Ctrl+Shift+K | remove a link and leave its text |
+| Ctrl+Enter | open the closest link of the node in its own tab |
 | Ctrl+Z | undo |
 | Ctrl+Y or Ctrl+Shift+Z | redo |
 | F8 | turn focus mode on or off |
@@ -186,11 +189,37 @@ all their text changes. If nothing is selected, Ctrl+B chooses how the text that
 
 - Text copied inside the application stays bold. Other programs get it without formatting, and text from
   them is pasted without formatting too.
-- In the note file bold text is between the tags `<b>` and `</b>`. When a note is opened, all other HTML tags
-  in its file are removed, and the text between them stays. The file itself changes only after you edit the
-  note.
+- In the note file bold text is between the tags `<b>` and `</b>`. When a note is opened, all HTML tags
+  in its file that the application does not use are removed, and the text between them stays. The file
+  itself changes only after you edit the note.
 - You can write about HTML in your notes: tags that you type or paste stay as text. In the file `<div>`
   then looks like `&lt;div>`.
+
+### Links to notes
+
+A text in a note can lead to another note of the same book.
+
+1. Select the text and press Ctrl+K, or choose “Link to a note…” in the menu of the right mouse button.
+2. Type a part of the name of the note, or find it in the list with Up and Down.
+3. Press Enter or click the note.
+
+Links are underlined. Point at a link to see the name of its note.
+
+- **Open**: hold Ctrl and click the link (Cmd on macOS). Ctrl+Enter opens the link at the cursor, or the
+  closest one in the same node. The note opens in its own tab.
+- **Change**: put the cursor on the link and press Ctrl+K.
+- **Remove**: put the cursor on the link and press Ctrl+Shift+K. The text stays.
+
+A link leads to the whole note, not to a place in it. You can rename and move notes, their links still
+work. If a note is deleted, links to it stay in the text, and the application tells you about it when you
+open them. If you paste a link into another book, only its text is pasted.
+
+A book with links cannot be opened in version 1.8.0 and earlier.
+
+### Menu of the right mouse button
+
+The right mouse button in the text of a note opens a menu: make text bold, and make, open or remove a link.
+The same menu opens with the menu key.
 
 ### Moving with the mouse
 
@@ -409,6 +438,7 @@ starts with the default settings, tells you about it and keeps a copy of the dam
 ## Limitations
 
 - Notes contain only text: no pictures or tables, and no formatting except bold.
+- Links lead only to notes of the same book, not to web pages, files or notes of other books.
 - The application is designed for small notes. The guideline is up to 1000 notes in a library and up to
   1000 nodes in a note. This is not a hard limit.
 - The mark with the keyboard language works only on Windows.

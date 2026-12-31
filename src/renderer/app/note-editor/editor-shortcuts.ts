@@ -25,6 +25,7 @@ import {
   splitNodeIntoSiblings,
   type TextSelection,
   toggleBold,
+  unlinkSelection,
 } from '../../../core';
 
 /** A command that may depend on which nodes are visible. */
@@ -42,6 +43,7 @@ const commonCommands: Partial<Record<string, EditorCommand>> = {
   'Ctrl+End': (state) => activateNode(state, state.nodes.length - 1),
   'Ctrl+A': selectAll,
   'Ctrl+B': toggleBold,
+  'Ctrl+Shift+K': unlinkSelection,
 };
 
 const nodeSelectionCommands: Partial<Record<string, VisibilityCommand>> = {

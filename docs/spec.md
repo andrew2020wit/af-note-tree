@@ -32,10 +32,10 @@ Desirable, never at the expense of the mandatory items:
 ### Non-goals
 
 - Anything but text: no images or imitation of tables. The only formatting is
-  [bold text](#59-bold-text). A [background picture](#84-background-picture) is a part of the
+  [bold text](#59-bold-text), and the only links are [links to notes](#510-links-to-notes). A [background picture](#84-background-picture) is a part of the
   appearance, not of a note.
 - Headings as a separate concept. A parent node can be read as a heading.
-- Node attributes (checkboxes, colors, links). None are planned.
+- Node attributes (checkboxes, colors). None are planned.
 - Built-in commit history or rollback. External git tools cover this.
 - Very large notes. There is no hard limit, but notes are expected to be small.
 
@@ -97,7 +97,8 @@ The table of contents of a book: the names, order and nesting of its notes.
 ```
 
 - `formatVersion`: version of the book format, including its note files. If it is newer
-  than the application supports, report it and do not write to the book.
+  than the application supports, report it and do not write to the book. It is 1, or 2 when the book has
+  or had [links to notes](#tags).
 - `name`: one non-empty line. Names do not have to be unique.
 - `notes`: top-level notes. Array order is the display order at every level.
 - `children`: nested notes. Omitted when there are none.
@@ -132,7 +133,7 @@ Text that contains only the node tree. The note name is in `book.json`.
 
 - One line is one node.
 - The number of leading tabs is the depth of the node. Top-level nodes have none.
-- The rest of the line is the node text, with [`<b>` for bold](#tags).
+- The rest of the line is the node text, with [tags for bold text and links](#tags).
 - Line order is the display order.
 
 `→` marks a tab in this example:
@@ -163,12 +164,18 @@ Reading must tolerate external edits:
 
 #### Tags
 
-`<b>` and `</b>` mark bold text. They are the only allowed HTML tags, and have no attributes.
+`<b>` and `</b>` mark bold text, and have no attributes. `<a href="k3f9x2ab">` and `</a>` mark a link to
+the note with this id in the same book. There are no other allowed HTML tags.
 
 Reading a note:
 
 - Every other HTML tag is removed, and the text between tags stays. So `<script>run()</script>` becomes
   the text `run()`. Attributes of `<b>` are removed too.
+- A link must have exactly an id in `href`: 8 lowercase letters and digits in double quotes, as the last
+  attribute. Its other attributes are removed. An `<a>` with anything else, for example a web address, is
+  removed like any other tag.
+- A link ends with its line, or where another `<a>` begins. A link to a note that does not exist stays:
+  the note may come back, for example with a git checkout.
 - Only names that HTML has or had count as tags. `Array<string>`, `<user@example.com>` and comments are
   text, and so is `a<b and c>d`: after a name of one letter every attribute needs a value.
 - Bold text ends with its line. A `</b>` without its beginning is ignored, tags inside each other count
@@ -182,9 +189,19 @@ Writing a note:
   `<div>` is written as `&lt;div>`, and `&lt;div>` as `&amp;lt;div>`. Reading takes the escape away.
 - Nothing else is escaped. Other `<`, `>` and `&` are written as they are, so files stay readable.
 
-`formatVersion` is still 1. Notes of versions up to 1.6.0 are read by the same rules without a
-migration, so unescaped tags in them are removed too. This is a decision of the project owner. Those
-versions can still open and write new files, and show the tags in them as text.
+Bold text did not change `formatVersion`. Notes of versions up to 1.6.0 are read by the same rules without
+a migration, so unescaped tags in them are removed too. This is a decision of the project owner. Those
+versions can still open and write files without links, and show the tags in them as text.
+
+Links need `formatVersion` 2, because versions up to 1.8.0 would remove them while writing a note. Those
+versions do not open such a book and say that it was made by a newer version.
+
+- Books of the format 1 are read as they are. Nothing in their notes has to change.
+- The version of a book is raised right before its first note with a link is written. If this is
+  interrupted, the book has a newer version than it needs, and nothing is lost. If `book.json` cannot be
+  written, the note is not written either, and is [tried again](#41-reliable-writes).
+- A book without links keeps the format 1, so earlier versions can still open it. The version never goes
+  down.
 
 ### 3.3 Forbidden characters
 
@@ -366,6 +383,9 @@ Key bindings are fixed in v1.
 | Ctrl+A | Select the text of the node. When it is selected already, select all nodes. |
 | Escape | Hide the suggested end of the word. Leave the selection of nodes and return to the active node. |
 | Ctrl+B | Switch [bold text](#59-bold-text) on or off. |
+| Ctrl+K | Make the selected text a [link to a note](#510-links-to-notes), or change the link at the cursor. |
+| Ctrl+Shift+K | Remove the links in the selection or at the cursor. Their text stays. |
+| Ctrl+Enter | Open the closest link of the active node in [its own tab](#62-tabs). |
 | Ctrl+Z | Undo. |
 | Ctrl+Y, Ctrl+Shift+Z | Redo. |
 | F8 | Switch focus mode on or off. Works everywhere in the window. |
@@ -391,7 +411,7 @@ begins. Tab does nothing with selected text. The keys never move the focus out o
 
 Keys that move the cursor inside the text and are not in the table, such as Ctrl+Left, work as
 in any text field. Keys that move up and down keep the horizontal position of the cursor, also
-across shorter lines. Enter with Ctrl does nothing. Letter keys are found on any
+across shorter lines. Letter keys are found on any
 keyboard layout.
 
 Cut, copy, paste and delete work on text within a node and on whole selected
@@ -607,6 +627,48 @@ Ctrl+B switches the selected text between bold and not bold.
 
 How it is stored is described in [Tags](#tags), and protection from code in notes in
 [Technology](#92-protection-from-code-in-notes).
+
+### 5.10 Links to notes
+
+Any text of a node can lead to another note of the same book. A link leads to the whole note, not to a
+place in it. Links between books are not possible.
+
+**Making a link.** Ctrl+K, or the menu, opens a window with the notes of the book in the order of the tree,
+without the current one. Typing leaves only the notes with this text in their names. Enter or a click makes
+the link, Escape or a click outside changes nothing.
+
+- The window opens for selected text of one node that has more than spaces. Without a selection it changes
+  the note of the link at the cursor, and at first this note is selected in the list.
+- A new link takes the place of the links in the selected text. Links are never inside each other.
+- Making, changing and removing a link are undo steps.
+- The window closes by itself when the text of the note is changed from outside.
+
+**Opening a link.** A click with Ctrl, or Ctrl+Enter, shows the note in [its own tab](#62-tabs) and goes to
+its text. The current note keeps its tab. A plain click only places the cursor.
+
+- Ctrl+Enter opens the link at the cursor or in the selection, otherwise the closest one in the same
+  node. Of two links at the same distance it is the first one.
+- The name of the note is shown when the pointer is over the link.
+- When the note does not exist any more, the user is told, and nothing else happens.
+
+**Removing a link.** Ctrl+Shift+K, or the menu, makes the whole links that the selection touches a usual
+text.
+
+**Changing the text.**
+
+- Typed or pasted text belongs to a link only when it has letters of the link on both sides. So the user
+  goes on typing after a link without it.
+- Links stay with their text when nodes are split and merged, and when text is moved, copied or made bold.
+- A link that is pasted into a book without its note becomes a usual text.
+- Renaming and moving a note do not change links to it: they have its id. The text of a link is never
+  changed by the application.
+- Links are underlined, so that they do not depend on their color.
+
+### 5.11 Context menu
+
+The right mouse button and the menu key open a menu with actions for the text: bold text, and making,
+opening and removing a link. They do the same as their keys. A press outside the selection moves the cursor
+there first. Actions that have nothing to work with are disabled.
 
 ## 6. Interface
 
@@ -931,8 +993,13 @@ Files of notes may come from other people and programs, and so does the clipboar
 run as code or change the page. Removing tags is not the protection: it is easy to miss something there.
 The protection is that text of notes is never read as HTML.
 
-- The core turns a line into plain text and ranges of bold characters. There is no HTML in memory.
-- The page makes text nodes and `<b>` elements without attributes from them. Ways to make HTML from a
+- The core turns a line into plain text, ranges of bold characters, and links with ids of notes. There is
+  no HTML in memory.
+- An id of a note is the only address that a link can have. It is checked by its form while the text is
+  read, from a file and from the clipboard. Then it is only looked up among the notes of the current book:
+  it never becomes an address of a page or a path of a file.
+- The page makes text nodes, `<b>` and `<a>` elements without attributes from them. An `<a>` without `href`
+  leads nowhere, so the browser has nothing to open. Ways to make HTML from a
   string, such as `innerHTML`, are forbidden by ESLint, and in the application by Trusted Types.
 - The content security policy allows only the scripts of the application, and no inline ones.
 - The page has no access to Node.js, cannot open other pages, and its process is in a sandbox.

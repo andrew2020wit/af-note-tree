@@ -1,6 +1,7 @@
 import {
   createFormattedText,
   type FormattedText,
+  type NoteLink,
   type Range,
   splitIntoSegments,
 } from './formatted-text';
@@ -56,18 +57,26 @@ const tagPattern = new RegExp(
 );
 
 /**
- * Reads text that has `<b>` for bold. All other HTML tags are removed, and so are the attributes of
- * the allowed one. Text between tags always stays.
+ * The beginning of a link to a note: `<a href="k3f9x2ab">`. Only the id of a note is accepted, in the
+ * same form as in the names of files, so an address of any other kind never gets out of here.
+ */
+const linkPattern = /^a[ \t](?:[^<>]*[ \t])?href="(?<noteId>[a-z0-9]{8})"[ \t]*\/?>$/;
+
+/**
+ * Reads text that has `<b>` for bold and `<a href="…">` for links to notes. All other HTML tags are
+ * removed, and so are all other attributes and links to anything else. Text between tags always stays.
  *
- * The result is never read as HTML: it is only text and ranges. So whatever is left in it, it
+ * The result is never read as HTML: it is only text, ranges and ids. So whatever is left in it, it
  * cannot run as code.
  */
 export function parseMarkup(markup: string): FormattedText {
   const boldRanges: Range[] = [];
+  const links: NoteLink[] = [];
   let text = '';
   let position = 0;
   let boldDepth = 0;
   let boldStart = 0;
+  let openLink: Pick<NoteLink, 'start' | 'noteId'> | null = null;
 
   for (const match of findTags(markup)) {
     const { bracket = '', rest = '', slash, shortName } = match.groups ?? {};
@@ -87,6 +96,14 @@ export function parseMarkup(markup: string): FormattedText {
           boldRanges.push({ start: boldStart, end: text.length });
         }
       }
+    } else if (shortName?.toLowerCase() === 'a') {
+      // Links are never inside each other: any other one ends the link, like in HTML.
+      if (openLink) {
+        links.push({ ...openLink, end: text.length });
+      }
+
+      const noteId = findLinkedNoteId(rest);
+      openLink = noteId === null ? null : { start: text.length, noteId };
     }
   }
 
@@ -96,14 +113,47 @@ export function parseMarkup(markup: string): FormattedText {
     boldRanges.push({ start: boldStart, end: text.length });
   }
 
-  return createFormattedText(text, boldRanges);
+  if (openLink) {
+    links.push({ ...openLink, end: text.length });
+  }
+
+  return createFormattedText(text, boldRanges, links);
+}
+
+/** The tag without its first bracket. Returns `null` for the end of a link and for other links. */
+function findLinkedNoteId(tagRest: string): string | null {
+  return linkPattern.exec(tagRest)?.groups?.['noteId'] ?? null;
+}
+
+/** Whether the text of a note file has links to notes. */
+export function hasNoteLinks(markup: string): boolean {
+  for (const match of findTags(markup)) {
+    const { bracket, rest = '' } = match.groups ?? {};
+
+    if (bracket === '<' && findLinkedNoteId(rest) !== null) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /** The reverse of `parseMarkup`. Text that only looks like a tag is escaped, so it is not lost. */
 export function serializeMarkup(formattedText: FormattedText): string {
-  return splitIntoSegments(formattedText)
-    .map(({ text, isBold }) => (isBold ? `<b>${escapeTags(text)}</b>` : escapeTags(text)))
-    .join('');
+  let markup = '';
+  let openNoteId: string | null = null;
+
+  for (const { text, isBold, noteId } of splitIntoSegments(formattedText)) {
+    if (noteId !== openNoteId) {
+      markup +=
+        (openNoteId === null ? '' : '</a>') + (noteId === null ? '' : `<a href="${noteId}">`);
+      openNoteId = noteId;
+    }
+
+    markup += isBold ? `<b>${escapeTags(text)}</b>` : escapeTags(text);
+  }
+
+  return openNoteId === null ? markup : `${markup}</a>`;
 }
 
 /** The same text as after `parseMarkup`, without the format. Accepts many lines at once. */

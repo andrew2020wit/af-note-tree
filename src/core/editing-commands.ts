@@ -7,7 +7,7 @@ import {
   isTypingBold,
 } from './editor-state';
 import {
-  createUniformText,
+  createInsertedText,
   type FormattedText,
   isBoldAtCursor,
   isRangeBold,
@@ -34,7 +34,8 @@ import { activateNode, selectText } from './navigation-commands';
 /**
  * Sets the text of the active node together with the selection in the new text. The browser gives
  * only the whole text after the user has typed something, so the format has to be found out: the
- * rest of the text keeps its own, and the new part looks like the text around it.
+ * rest of the text keeps its own, and the new part looks like the text around it. It belongs to a
+ * link only when it is inside it, so that the user can go on typing after a link.
  */
 export function changeText(
   state: EditorState,
@@ -58,7 +59,12 @@ export function changeText(
       : isBoldAtCursor(activeNode, range.start);
   const isBold =
     (selection.kind === 'text' ? selection.isTypingBold : undefined) ?? isLikePreviousText;
-  const newPart = createUniformText(allowedText.slice(range.start, newEnd), isBold);
+  const newPart = createInsertedText(
+    activeNode,
+    range,
+    allowedText.slice(range.start, newEnd),
+    isBold,
+  );
 
   return setActiveText(state, replaceRange(activeNode, range, newPart), anchorOffset, focusOffset);
 }
@@ -158,7 +164,7 @@ function toggleBoldNodes(state: EditorState): EditorState {
     isRangeBold(node, { start: 0, end: node.text.length }),
   );
   const changedNodes = selectedNodes.map((node) =>
-    setNodeText(node, createUniformText(node.text, isBold)),
+    setNodeText(node, setRangeBold(node, { start: 0, end: node.text.length }, isBold)),
   );
 
   return { ...state, nodes: state.nodes.toSpliced(start, end - start, ...changedNodes) };

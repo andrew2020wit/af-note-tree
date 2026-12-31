@@ -9,15 +9,20 @@ import {
   type ElementRef,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 
 import {
+  activateNode,
+  canLinkSelection,
   deleteSelection,
   type EditorState,
+  findClosestLink,
   findLastWord,
+  findSelectedLinks,
   findVisibleNodeIndexes,
   getActiveNode,
   getSelectedNodeRange,
@@ -26,26 +31,40 @@ import {
   getTextRange,
   hasChildren,
   isTypingBold,
+  type NoteLink,
   pasteMarkup,
   pasteText,
   type Range,
   selectText,
+  toggleBold,
+  unlinkSelection,
 } from '../../../core';
 import { NoteAppearance } from '../appearance/note-appearance';
+import { ContextMenu, type ContextMenuItem } from '../context-menu/context-menu';
 import { getShortcut } from '../keyboard';
 import { KeyboardLanguage } from '../keyboard-language/keyboard-language';
+import { NoteLinks } from '../note-links/note-links';
 import { SettingsState } from '../settings/settings-state';
 import { BookWords } from '../word-completion/book-words';
 import { type CursorDetails, CursorNavigation } from './cursor-navigation';
 import { findShortcutCommand, type VisibilityCommand } from './editor-shortcuts';
 import { MouseSelection } from './mouse-selection';
-import { NodeText, readSelection, readText, writeSelection, writeText } from './node-text';
+import {
+  findLinkIndex,
+  NodeText,
+  readSelection,
+  readText,
+  writeSelection,
+  writeText,
+} from './node-text';
 import { type DrawnNote, NoteLayout } from './note-layout';
 import { ShownPlaces } from './shown-places';
 import type { OpenNote } from './open-note';
 import { type DropPlace, SelectionDrag } from './selection-drag';
 import { isOnText, type TextPlace } from './text-geometry';
 import { TypingPause } from './typing-pause';
+
+type MenuAction = 'toggleBold' | 'link' | 'openLink' | 'unlink';
 
 interface ComposedNode {
   note: OpenNote;
@@ -81,7 +100,7 @@ const nativeInputPattern =
 @Component({
   selector: 'app-note-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NodeText],
+  imports: [ContextMenu, NodeText],
   templateUrl: './note-editor-view.html',
   styleUrl: './note-editor-view.css',
   host: {
@@ -94,10 +113,13 @@ const nativeInputPattern =
 export class NoteEditorView {
   readonly note = input.required<OpenNote>();
   readonly name = input.required<string>();
+  /** A link was opened, and the user wants to work with its note. */
+  readonly noteOpened = output();
 
   private readonly applicationRef = inject(ApplicationRef);
   private readonly keyboardLanguage = inject(KeyboardLanguage);
   private readonly bookWords = inject(BookWords);
+  private readonly noteLinks = inject(NoteLinks);
   private readonly shownPlaces = inject(ShownPlaces);
   private readonly scrollArea = viewChild.required<ElementRef<HTMLElement>>('scrollArea');
   private readonly scrollBarSurface =
@@ -110,6 +132,9 @@ export class NoteEditorView {
   private readonly completionElement = viewChild.required<ElementRef<HTMLElement>>('completion');
   private readonly languageMarker = viewChild.required<ElementRef<HTMLElement>>('languageMarker');
   private readonly dropMark = viewChild.required<ElementRef<HTMLElement>>('dropMark');
+  private readonly contextMenu = viewChild.required(ContextMenu);
+  /** Set when the menu opens. Otherwise it would be counted again after every letter. */
+  protected readonly menuItems = signal<readonly ContextMenuItem<MenuAction>[]>([]);
   protected readonly layout = computed(
     () =>
       new NoteLayout(
@@ -335,7 +360,11 @@ export class NoteEditorView {
       this.interruptComposition();
       this.prepareForInput();
 
-      if (this.selectionDrag.start(event)) {
+      const link = isLinkClick(event) ? this.findLinkAt(event) : null;
+
+      if (link) {
+        this.openLink(link);
+      } else if (this.selectionDrag.start(event)) {
         // The page has the selection already, but the focus may be somewhere else.
         this.focus();
       } else {
@@ -349,9 +378,21 @@ export class NoteEditorView {
     this.selectionDrag.move(event);
 
     if (event.buttons === 0) {
+      const link = this.findLinkAt(event);
       // Selected text can be dragged. For selected nodes this is done by the styles.
       const isOnSelectedText = this.state().selection.kind === 'text' && this.isOnSelection(event);
-      this.scrollArea().nativeElement.style.cursor = isOnSelectedText ? 'default' : '';
+      const scrollArea = this.scrollArea().nativeElement;
+      const title = link ? this.describeLink(link) : '';
+
+      if (link && isLinkClick(event)) {
+        scrollArea.style.cursor = 'pointer';
+      } else {
+        scrollArea.style.cursor = isOnSelectedText ? 'default' : '';
+      }
+
+      if (scrollArea.title !== title) {
+        scrollArea.title = title;
+      }
     }
   }
 
@@ -371,7 +412,11 @@ export class NoteEditorView {
 
     const shortcut = getShortcut(event);
 
-    if (this.handleCompletionShortcut(shortcut) || this.handleShortcut(shortcut)) {
+    if (
+      this.handleCompletionShortcut(shortcut) ||
+      this.handleLinkShortcut(shortcut, event.repeat) ||
+      this.handleShortcut(shortcut)
+    ) {
       event.preventDefault();
     } else {
       // The browser reports a moved selection a frame later. Our cursor must not lag behind.
@@ -450,7 +495,50 @@ export class NoteEditorView {
     const markup = event.clipboardData?.getData(markupClipboardType) ?? '';
     const text = event.clipboardData?.getData('text/plain') ?? '';
     // Another program could have put anything there, so the markup is read like the one of a file.
-    this.run((state) => (markup === '' ? pasteText(state, text) : pasteMarkup(state, markup)));
+    this.run((state) =>
+      markup === ''
+        ? pasteText(state, text)
+        : pasteMarkup(state, markup, (noteId) => this.findNoteName(noteId) !== null),
+    );
+  }
+
+  protected openContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    this.interruptComposition();
+    this.prepareForInput();
+
+    // The menu key has no place of the pointer. The browser puts the menu next to the cursor then.
+    if (event.button === 2 && !this.isOnSelection(event)) {
+      const { nodeIndex, offset, isAtLineEnd } = this.layout().nodeList.findPlace(
+        event.clientX,
+        event.clientY,
+        this.state().nodes.length,
+      );
+      this.run((state) => activateNode(state, nodeIndex, offset), { isAtLineEnd, x: null });
+    } else {
+      this.focus();
+    }
+
+    this.menuItems.set(this.createMenuItems());
+    this.applicationRef.tick();
+    this.contextMenu().open(event.clientX, event.clientY);
+  }
+
+  protected runMenuAction(action: MenuAction): void {
+    switch (action) {
+      case 'toggleBold':
+        this.run(toggleBold);
+        break;
+      case 'link':
+        this.chooseLinkedNote();
+        break;
+      case 'openLink':
+        this.openClosestLink();
+        break;
+      case 'unlink':
+        this.run(unlinkSelection);
+        break;
+    }
   }
 
   /** The browser moves the cursor inside the active node by itself, for example on Left. */
@@ -467,6 +555,101 @@ export class NoteEditorView {
     if (this.layout().isCurrent(this.state())) {
       this.layout().updateAfterResize(this.getDrawnNote());
     }
+  }
+
+  private createMenuItems(): ContextMenuItem<MenuAction>[] {
+    const state = this.state();
+    const hasLink = findSelectedLinks(state).length > 0;
+
+    return [
+      { action: 'toggleBold', label: 'Bold', shortcut: 'Ctrl+B', isEnabled: true },
+      {
+        action: 'link',
+        label: 'Link to a note…',
+        shortcut: 'Ctrl+K',
+        isEnabled: canLinkSelection(state),
+        startsGroup: true,
+      },
+      { action: 'openLink', label: 'Open the link', shortcut: 'Ctrl+Enter', isEnabled: hasLink },
+      {
+        action: 'unlink',
+        label: 'Remove the link',
+        shortcut: 'Ctrl+Shift+K',
+        isEnabled: hasLink,
+      },
+    ];
+  }
+
+  private handleLinkShortcut(shortcut: string, isRepeated: boolean): boolean {
+    if (shortcut !== 'Ctrl+K' && shortcut !== 'Ctrl+Enter') {
+      return false;
+    }
+
+    // The key that has opened a note must not go on to the links of that note.
+    if (!isRepeated) {
+      if (shortcut === 'Ctrl+K') {
+        this.chooseLinkedNote();
+      } else {
+        this.openClosestLink();
+      }
+    }
+
+    return true;
+  }
+
+  private chooseLinkedNote(): void {
+    if (canLinkSelection(this.state())) {
+      this.noteLinks.startChoosing(this.note());
+      // The next letter must already get into the field.
+      this.applicationRef.tick();
+    }
+  }
+
+  private openClosestLink(): void {
+    const link = findClosestLink(this.state());
+
+    if (link) {
+      this.openLink(link);
+    }
+  }
+
+  private openLink({ noteId }: NoteLink): void {
+    const { bookId } = this.note().reference;
+
+    if (this.noteLinks.open({ bookId, noteId })) {
+      this.noteOpened.emit();
+    } else {
+      this.focus();
+    }
+  }
+
+  private findNoteName(noteId: string): string | null {
+    return this.noteLinks.findName({ bookId: this.note().reference.bookId, noteId });
+  }
+
+  private describeLink({ noteId }: NoteLink): string {
+    const name = this.findNoteName(noteId);
+
+    return name === null
+      ? 'The note of this link is not in the book any more'
+      : `${name}\nCtrl+click to open`;
+  }
+
+  /** The link under the pointer. */
+  private findLinkAt({ target }: MouseEvent): NoteLink | null {
+    if (
+      !(target instanceof Element) ||
+      !target.closest('a') ||
+      !this.layout().isCurrent(this.state())
+    ) {
+      return null;
+    }
+
+    const { nodeList } = this.layout();
+    const nodeIndex = nodeList.findNodeIndexOf(target);
+    const node = this.state().nodes[nodeIndex];
+
+    return node?.links?.[findLinkIndex(nodeList.getTextElement(nodeIndex), target)] ?? null;
   }
 
   private stopMouse(): void {
@@ -683,6 +866,11 @@ export class NoteEditorView {
   private getActiveTextElement(): HTMLElement {
     return this.layout().nodeList.getTextElement(this.state().activeNodeIndex);
   }
+}
+
+/** On macOS a click with Ctrl is a right click, so Cmd takes its place. */
+function isLinkClick({ ctrlKey, metaKey }: MouseEvent): boolean {
+  return navigator.userAgent.includes('Mac') ? metaKey : ctrlKey;
 }
 
 /** Some Windows programs do not understand other line breaks. */

@@ -31,8 +31,9 @@ export function readText(element: HTMLElement): string {
 }
 
 /**
- * Leaves one text node for each part of the text, inside `<b>` when it is bold. An empty element gets
- * a line break, which gives it its height.
+ * Leaves one text node for each part of the text, inside `<b>` when it is bold. Every link gets one
+ * `<a>` without any attributes: the browser has nowhere to go from it. An empty element gets a line
+ * break, which gives it its height.
  */
 export function writeText(element: HTMLElement, formattedText: FormattedText): void {
   const nodes = createNodes(formattedText);
@@ -51,18 +52,42 @@ function createNodes(formattedText: FormattedText): Node[] {
     return [document.createElement('br')];
   }
 
-  return splitIntoSegments(formattedText).map(({ text, isBold }) => {
-    const textNode = document.createTextNode(text);
+  const nodes: Node[] = [];
+  let openNoteId: string | null = null;
+  let linkElement: HTMLElement | null = null;
 
-    if (!isBold) {
-      return textNode;
+  for (const { text, isBold, noteId } of splitIntoSegments(formattedText)) {
+    const textNode = document.createTextNode(text);
+    const segmentNode = isBold ? wrapNode('b', textNode) : textNode;
+
+    if (noteId === null) {
+      linkElement = null;
+      nodes.push(segmentNode);
+    } else if (linkElement && noteId === openNoteId) {
+      linkElement.append(segmentNode);
+    } else {
+      linkElement = wrapNode('a', segmentNode);
+      nodes.push(linkElement);
     }
 
-    const boldElement = document.createElement('b');
-    boldElement.append(textNode);
+    openNoteId = noteId;
+  }
 
-    return boldElement;
-  });
+  return nodes;
+}
+
+function wrapNode(tagName: 'a' | 'b', node: Node): HTMLElement {
+  const element = document.createElement(tagName);
+  element.append(node);
+
+  return element;
+}
+
+/** Index of the link that has the element inside, among the links of its text. */
+export function findLinkIndex(textElement: HTMLElement, element: Element): number {
+  const linkElement = element.closest('a');
+
+  return linkElement ? [...textElement.querySelectorAll('a')].indexOf(linkElement) : -1;
 }
 
 /** The browser selection as offsets in the text, or `null` when it is somewhere else. */

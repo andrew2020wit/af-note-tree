@@ -152,6 +152,27 @@ input {
   }
 }
 
+/*
+ * Links in the text of a note. They are made by `writeText`, so the styles of the editor do not reach
+ * them. The line shows a link without the help of its color.
+ */
+.note-surface .text a {
+  color: var(--note-link);
+  text-decoration: underline;
+  text-decoration-thickness: max(1px, 0.06em);
+  text-underline-offset: 0.18em;
+}
+
+@media (forced-colors: active) {
+  .note-surface .text a {
+    color: LinkText;
+  }
+
+  .note-surface .selected .text a {
+    color: HighlightText;
+  }
+}
+
 /* A square button with an icon. */
 .icon-button {
   display: inline-flex;

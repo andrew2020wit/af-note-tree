@@ -1,4 +1,4 @@
-import { readSelection, readText, writeSelection, writeText } from './node-text';
+import { findLinkIndex, readSelection, readText, writeSelection, writeText } from './node-text';
 
 describe('text of a node on the page', () => {
   let element: HTMLElement;
@@ -65,6 +65,25 @@ describe('text of a node on the page', () => {
     writeText(element, { text: 'One two' });
     expect(element.querySelector('b')).toBeNull();
     expect(readText(element)).toBe('One two');
+  });
+
+  it('puts every link into one element without attributes', () => {
+    const links = [
+      { start: 0, end: 3, noteId: 'k3f9x2ab' },
+      { start: 3, end: 5, noteId: 'p7m1q8zd' },
+    ];
+    writeText(element, { text: 'One two', boldRanges: [{ start: 1, end: 4 }], links });
+    const linkElements = [...element.querySelectorAll('a')];
+
+    expect(linkElements.map((linkElement) => linkElement.textContent)).toEqual(['One', ' t']);
+    expect(linkElements.flatMap((linkElement) => linkElement.getAttributeNames())).toEqual([]);
+    expect(findLinkIndex(element, linkElements[1]!.querySelector('b')!)).toBe(1);
+    expect(findLinkIndex(element, element)).toBe(-1);
+
+    for (let offset = 0; offset <= 7; offset++) {
+      writeSelection(element, { anchorOffset: offset, focusOffset: 7 - offset });
+      expect(readSelection(element)).toEqual({ anchorOffset: offset, focusOffset: 7 - offset });
+    }
   });
 
   it('removes elements that the browser has added', () => {

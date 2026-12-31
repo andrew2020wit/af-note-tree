@@ -3,6 +3,20 @@
 Changes that matter to users, the newest version first. The
 [releases page](https://github.com/andrew2020wit/af-note-tree/releases) has earlier versions.
 
+## Unreleased
+
+### Added
+
+- Links to notes: select a text, press Ctrl+K and choose another note of the same book. A click with Ctrl
+  opens the note in its own tab, and Ctrl+Enter opens the closest link of the node. Ctrl+Shift+K removes a
+  link and leaves its text.
+- The right mouse button opens a menu in the text of a note, with bold text and links.
+
+### When you update
+
+- A book with links cannot be opened in version 1.8.0 and earlier, because they would lose the links. Books
+  without links open there as before.
+
 ## 1.8.0 (2026-12-31)
 
 ### Changed

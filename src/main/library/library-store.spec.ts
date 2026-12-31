@@ -104,7 +104,7 @@ describe('reading a library', () => {
       'aaaaaaaa/book.json': '{ damaged',
       'aaaaaaaa/data/k3f9x2ab.txt': 'Text\n',
       'bbbbbbbb/data/k3f9x2ab.txt': 'Text\n',
-      'cccccccc/book.json': '{ "formatVersion": 2 }',
+      'cccccccc/book.json': '{ "formatVersion": 3 }',
     });
     const { books } = await libraryStore.readLibrary();
 
@@ -319,7 +319,7 @@ describe('writing notes', () => {
     const { libraryStore } = await createStore({
       'aaaaaaaa/book.json': '{ damaged',
       'aaaaaaaa/data/k3f9x2ab.txt': 'Old\n',
-      'bbbbbbbb/book.json': '{ "formatVersion": 2 }',
+      'bbbbbbbb/book.json': '{ "formatVersion": 3 }',
       'bbbbbbbb/data/k3f9x2ab.txt': 'Old\n',
     });
 
@@ -329,6 +329,82 @@ describe('writing notes', () => {
     await expect(libraryStore.writeNote('bbbbbbbb', 'k3f9x2ab', 'New\n', 'Old\n')).rejects.toThrow(
       'newer version of the application',
     );
+  });
+});
+
+describe('format version of a book', () => {
+  const linkText = '<a href="bbbbbbbb">B</a>\n';
+
+  async function readFormatVersion(folderPath: string): Promise<unknown> {
+    const text = await fs.readFile(path.join(folderPath, bookId, 'book.json'), 'utf8');
+
+    return (JSON.parse(text) as { formatVersion: unknown }).formatVersion;
+  }
+
+  it('is raised with the first link and never goes down', async () => {
+    const { folderPath, libraryStore } = await createStore();
+    await libraryStore.writeNote(bookId, 'aaaaaaaa', '&lt;a href="bbbbbbbb">\n', 'Text A\n');
+    expect(await fs.readFile(path.join(folderPath, bookId, 'book.json'), 'utf8')).toBe(bookText);
+
+    await libraryStore.writeNote(bookId, 'cccccccc', linkText, 'Text C\n');
+    expect(await readFormatVersion(folderPath)).toBe(2);
+    const book = await readOnlyBook(libraryStore);
+    expect(book.name).toBe('Work');
+    expect(describeNotes(book.notes)).toBe('A(B) C');
+
+    await libraryStore.writeNote(bookId, 'cccccccc', 'No links\n', linkText);
+    await libraryStore.renameBook(bookId, 'Renamed');
+    expect(await readFormatVersion(folderPath)).toBe(2);
+  });
+
+  it('stays as it was when the note is not written', async () => {
+    const { folderPath, libraryStore } = await createStore();
+    const result = await libraryStore.writeNote(bookId, 'aaaaaaaa', linkText, 'Outdated\n');
+
+    expect(result.status).toBe('conflict');
+    expect(await readFormatVersion(folderPath)).toBe(1);
+  });
+
+  it.runIf(process.platform === 'win32')(
+    'is raised before the note, so a failure never leaves a link in the old format',
+    async () => {
+      const { folderPath, libraryStore } = await createStore();
+      const bookFilePath = path.join(folderPath, bookId, 'book.json');
+      await fs.chmod(bookFilePath, 0o444);
+
+      await expect(
+        libraryStore.writeNote(bookId, 'aaaaaaaa', linkText, 'Text A\n'),
+      ).rejects.toThrow('EPERM');
+      expect(await fs.readFile(path.join(folderPath, bookId, 'data/aaaaaaaa.txt'), 'utf8')).toBe(
+        'Text A\n',
+      );
+
+      await fs.chmod(bookFilePath, 0o666);
+      await libraryStore.writeNote(bookId, 'aaaaaaaa', linkText, 'Text A\n');
+      expect(await readFormatVersion(folderPath)).toBe(2);
+    },
+  );
+
+  it('is right for restored notes', async () => {
+    const names = { bookName: 'Work', noteName: 'A' };
+    const { folderPath, libraryStore } = await createStore();
+    await libraryStore.deleteNote(bookId, 'cccccccc');
+    await libraryStore.restoreNote(bookId, 'cccccccc', linkText, names);
+    expect(await readFormatVersion(folderPath)).toBe(2);
+
+    await fs.rm(path.join(folderPath, bookId), { recursive: true });
+    await libraryStore.restoreNote(bookId, 'cccccccc', linkText, names);
+    expect(await readFormatVersion(folderPath)).toBe(2);
+  });
+
+  it('does not touch a damaged book.json', async () => {
+    const { folderPath, libraryStore } = await createStore({
+      ...bookFiles,
+      [`${bookId}/book.json`]: '{ damaged',
+    });
+    await libraryStore.writeNote(bookId, 'aaaaaaaa', linkText, 'Text A\n');
+
+    expect(await fs.readFile(path.join(folderPath, bookId, 'book.json'), 'utf8')).toBe('{ damaged');
   });
 });
 

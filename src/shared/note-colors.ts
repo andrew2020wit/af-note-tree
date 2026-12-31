@@ -41,6 +41,7 @@ export interface ResolvedNoteColors {
   /** The background together with the picture, on average. The contrast is counted with it. */
   surface: string;
   cursor: string;
+  link: string;
 }
 
 /**
@@ -67,6 +68,8 @@ export function resolveNoteColors(
     surface,
     cursor:
       cursor ?? (getContrast(ink.cursor, surface) >= minimumCursorContrast ? ink.cursor : noteText),
+    // Links are also underlined, so they do not need a color of their own.
+    link: getContrast(ink.cursor, surface) >= minimumTextContrast ? ink.cursor : noteText,
   };
 }
 

@@ -133,3 +133,10 @@ All stages are done.
 - Text of notes never runs as code, see
   [section 9.2 of the spec](spec.md#92-protection-from-code-in-notes).
 - Text that only looks like a tag is never lost after it was typed or pasted.
+
+## 12. Links to notes
+
+- Links between notes of one book and the context menu of the editor, see
+  [section 5.10 of the spec](spec.md#510-links-to-notes).
+- Earlier versions of the application cannot open a book with links, because they would lose them.
+- A link can never lead to anything but a note of the book. Tested with hostile files.

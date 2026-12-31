@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getSelectionText, pasteText } from './clipboard-commands';
+import { getSelectionMarkup, getSelectionText, pasteMarkup, pasteText } from './clipboard-commands';
 import {
   deleteSelection,
   indentNodes,
@@ -9,8 +9,10 @@ import {
   outdentNodes,
   splitNode,
   splitNodeIntoSiblings,
+  toggleBold,
 } from './editing-commands';
 import { createEditorState, type EditorState, getActiveNode } from './editor-state';
+import { linkSelection, unlinkSelection } from './link-commands';
 import { moveSelectedNodes, moveSelectedText } from './move-commands';
 import { activateNode, moveToNextSibling, selectNodes, selectText } from './navigation-commands';
 import { NoteEditor } from './note-editor';
@@ -158,6 +160,16 @@ function runRandomAction(noteEditor: NoteEditor, random: (limit: number) => numb
     () => noteEditor.execute((state) => selectText(state, offset, random(text.length + 1))),
     () => noteEditor.execute((state) => pasteText(state, getSelectionText(state))),
     () => noteEditor.execute((state) => pasteText(state, 'x\n\t\ty\n\n\tz')),
+    () => noteEditor.execute(toggleBold),
+    () => noteEditor.execute(unlinkSelection),
+    () =>
+      noteEditor.execute((state) =>
+        linkSelection(state, random(2) === 0 ? 'k3f9x2ab' : 'p7m1q8zd'),
+      ),
+    () =>
+      noteEditor.execute((state) =>
+        pasteMarkup(state, getSelectionMarkup(state) ?? '', (noteId) => noteId === 'k3f9x2ab'),
+      ),
     () => noteEditor.execute((state) => moveSelectedText(state, nodeIndex, offset)),
     () => {
       const place = { nodeIndex: random(nodes.length + 1), depth: random(5) };

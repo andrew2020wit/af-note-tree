@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
-import { parseNodes, replaceForbiddenCharacters } from '../../core';
+import { hasNoteLinks, parseNodes, replaceForbiddenCharacters } from '../../core';
 import { compareBooks } from '../../shared/book-order';
 import type {
   AvailableBook,
@@ -24,7 +24,14 @@ import {
   renameNote,
 } from '../../shared/note-tree';
 import { OperationQueue } from '../../shared/operation-queue';
-import { type BookContent, parseBook, serializeBook } from './book-format';
+import {
+  type BookContent,
+  initialFormatVersion,
+  linkFormatVersion,
+  type ParsedBook,
+  parseBook,
+  serializeBook,
+} from './book-format';
 import {
   isFolder,
   listFolder,
@@ -203,6 +210,7 @@ export class LibraryStore {
       }
 
       if (currentText !== text) {
+        await this.prepareBookForText(bookId, text);
         await fs.mkdir(this.getDataFolderPath(bookId), { recursive: true });
         await writeFileAtomically(this.getNoteFilePath(bookId, noteId), text);
       }
@@ -235,6 +243,7 @@ export class LibraryStore {
         ? { status: 'available' as const, name: normalizeName(bookName), notes: [] }
         : await this.readBook(bookId);
 
+      await this.prepareBookForText(bookId, text);
       await fs.mkdir(this.getDataFolderPath(bookId), { recursive: true });
       await writeFileAtomically(this.getNoteFilePath(bookId, noteId), text);
 
@@ -244,7 +253,11 @@ export class LibraryStore {
         !flattenNotes(book.notes).some((note) => note.id === noteId)
       ) {
         const note: NoteTreeItem = { id: noteId, name: normalizeName(noteName), children: [] };
-        await this.writeBook(bookId, { name: book.name, notes: [...book.notes, note] });
+        await this.writeBook(
+          bookId,
+          { name: book.name, notes: [...book.notes, note] },
+          findFormatVersion(text),
+        );
       }
 
       return { status: 'written' };
@@ -262,26 +275,59 @@ export class LibraryStore {
     });
   }
 
-  private async writeBook(bookId: string, content: BookContent): Promise<AvailableBook> {
-    await writeFileAtomically(this.getBookFilePath(bookId), serializeBook(content));
+  /**
+   * Raises the format version of the book before the first note that needs it is written. If this is
+   * interrupted, the book has a newer version than it needs, and nothing is lost. A damaged book.json
+   * is never overwritten.
+   */
+  private async prepareBookForText(bookId: string, text: string): Promise<void> {
+    const neededVersion = findFormatVersion(text);
+
+    if (neededVersion === initialFormatVersion) {
+      return;
+    }
+
+    const parsedBook = await this.readBookFile(bookId);
+
+    if (parsedBook.status === 'available' && parsedBook.formatVersion < neededVersion) {
+      await writeFileAtomically(
+        this.getBookFilePath(bookId),
+        serializeBook(parsedBook.content, neededVersion),
+      );
+    }
+  }
+
+  /** The format version of the book never goes down. */
+  private async writeBook(
+    bookId: string,
+    content: BookContent,
+    smallestFormatVersion = initialFormatVersion,
+  ): Promise<AvailableBook> {
+    const parsedBook = await this.readBookFile(bookId);
+    const currentVersion =
+      parsedBook.status === 'available' ? parsedBook.formatVersion : initialFormatVersion;
+    await writeFileAtomically(
+      this.getBookFilePath(bookId),
+      serializeBook(content, Math.max(currentVersion, smallestFormatVersion)),
+    );
 
     return { status: 'available', id: bookId, ...content };
   }
 
-  private async readBook(bookId: string): Promise<Book> {
+  private async readBookFile(bookId: string): Promise<ParsedBook> {
     const buffer = await readFileIfExists(this.getBookFilePath(bookId));
 
     if (!buffer) {
-      return { status: 'unreadable', id: bookId, problem: 'missingBookFile' };
+      return { status: 'unreadable', problem: 'missingBookFile' };
     }
 
     const text = decodeText(buffer);
 
-    if (text === null) {
-      return { status: 'unreadable', id: bookId, problem: 'invalidBookFile' };
-    }
+    return text === null ? { status: 'unreadable', problem: 'invalidBookFile' } : parseBook(text);
+  }
 
-    const parsedBook = parseBook(text);
+  private async readBook(bookId: string): Promise<Book> {
+    const parsedBook = await this.readBookFile(bookId);
 
     if (parsedBook.status === 'unreadable') {
       return { ...parsedBook, id: bookId };
@@ -433,6 +479,11 @@ function createBookError(bookId: string, problem: BookProblem): Error {
   return new Error(
     `The book in the folder "${bookId}" cannot be changed: ${problemTexts[problem]}`,
   );
+}
+
+/** The oldest format that can hold the text of the note. */
+function findFormatVersion(noteText: string): number {
+  return hasNoteLinks(noteText) ? linkFormatVersion : initialFormatVersion;
 }
 
 function normalizeName(name: string): string {

@@ -30,6 +30,7 @@ describe('resolveNoteColors', () => {
       ...colors,
       surface: colors.background,
       scheme: 'dark',
+      link: '#74c2cd',
     });
   });
 
@@ -38,13 +39,14 @@ describe('resolveNoteColors', () => {
       const channel = level.toString(16).padStart(2, '0');
 
       for (const background of [`#${channel}${channel}${channel}`, `#${channel}40c0`]) {
-        const { text, cursor } = resolveNoteColors(appearance, {
+        const { text, cursor, link } = resolveNoteColors(appearance, {
           ...defaultNoteColors,
           background,
         });
 
         expect(getContrast(text, background)).toBeGreaterThanOrEqual(minimumTextContrast);
         expect(getContrast(cursor, background)).toBeGreaterThanOrEqual(minimumCursorContrast);
+        expect(getContrast(link, background)).toBeGreaterThanOrEqual(minimumTextContrast);
       }
     }
   });
@@ -57,6 +59,7 @@ describe('resolveNoteColors', () => {
       surface: '#fbf4e4',
       text: resolveNoteColors('light', defaultNoteColors).text,
       cursor: resolveNoteColors('light', defaultNoteColors).cursor,
+      link: resolveNoteColors('light', defaultNoteColors).link,
     });
   });
 });
@@ -115,6 +118,7 @@ describe.each(appearances)('styles in the %s appearance', (appearance) => {
       surface: colors['background'],
       text: colors['text'],
       cursor: colors['accent'],
+      link: colors['accent'],
     });
   });
 
