@@ -72,13 +72,20 @@ describe('parseKeyboardLayouts', () => {
   });
 });
 
-describe('readKeyboardLayouts', () => {
-  it.runIf(process.platform === 'win32')('asks the real system', async () => {
-    const { currentLayout, installedLayouts } = await readKeyboardLayouts();
+/** Longer than the application waits: PowerShell starts slowly on the computers of GitHub. */
+const systemTimeoutMilliseconds = 15_000;
 
-    expect(installedLayouts).toContain(currentLayout);
-    expect(findLanguageCode(currentLayout)).toMatch(/^[a-z]{2,3}$/);
-  });
+describe('readKeyboardLayouts', () => {
+  it.runIf(process.platform === 'win32')(
+    'asks the real system',
+    async () => {
+      const { currentLayout, installedLayouts } = await readKeyboardLayouts();
+
+      expect(installedLayouts).toContain(currentLayout);
+      expect(findLanguageCode(currentLayout)).toMatch(/^[a-z]{2,3}$/);
+    },
+    systemTimeoutMilliseconds,
+  );
 });
 
 describe('findLanguageCode', () => {
