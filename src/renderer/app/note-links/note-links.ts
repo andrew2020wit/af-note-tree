@@ -8,7 +8,12 @@ import {
   untracked,
 } from '@angular/core';
 
-import { type EditorState, findSelectedLinks, linkSelection } from '../../../core';
+import {
+  type EditorState,
+  findSelectedLinks,
+  getSelectionText,
+  linkSelection,
+} from '../../../core';
 import type { NoteTreeItem } from '../../../shared/library';
 import { flattenNotes } from '../../../shared/note-tree';
 import type { NoteReference } from '../../../shared/settings';
@@ -23,6 +28,8 @@ import { NoteTabs } from '../tabs/note-tabs';
 interface LinkRequest {
   note: OpenNote;
   state: EditorState;
+  /** The selected text: often it is the name of the note. Empty for a link at the cursor. */
+  text: string;
 }
 
 /**
@@ -49,7 +56,7 @@ export class NoteLinks {
     );
   });
 
-  private readonly querySignal = linkedSignal({ source: this.request, computation: () => '' });
+  private readonly querySignal = linkedSignal(() => this.request()?.text ?? '');
   readonly query = this.querySignal.asReadonly();
 
   /** Notes of the book in the order of the tree, without the one that gets the link. */
@@ -86,7 +93,7 @@ export class NoteLinks {
         ({ note }) => note.reference.noteId === link?.noteId,
       );
 
-      return query === '' ? Math.max(linkedIndex, 0) : 0;
+      return query === request?.text ? Math.max(linkedIndex, 0) : 0;
     },
   });
 
@@ -106,7 +113,8 @@ export class NoteLinks {
 
   /** Asks the user where the selected text has to lead. */
   startChoosing(note: OpenNote): void {
-    this.request.set({ note, state: note.state() });
+    const state = note.state();
+    this.request.set({ note, state, text: getSelectionText(state).trim() });
   }
 
   stopChoosing(): void {

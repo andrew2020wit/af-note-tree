@@ -44,12 +44,16 @@ startWithNotes(
     const link = page.locator('.text a');
     await selectWord(application);
     await application.press('Control+k');
+    await expect(dialog.getByRole('option')).toHaveText(['Ideas']);
+    await dialog.getByRole('button', { name: 'Clear' }).click();
     await expect(dialog.getByRole('option')).toHaveText(['Ideas', 'OldIdeas', 'Third']);
+    await expect(dialog.getByRole('combobox')).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Clear' })).toBeHidden();
     await application.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(application.activeNode).toBeFocused();
 
-    // Letters typed right after the key get into the field.
+    // Letters typed right after the key replace the selected text in the field.
     await application.press('Control+k');
     await application.type('old');
     await expect(dialog.getByRole('option')).toHaveCount(1);
@@ -108,6 +112,7 @@ startWithNotes('the menu makes text bold and works with links', async ({ applica
   }
 
   await getMenuItem(page, 'Link to a note…').click();
+  await page.getByRole('button', { name: 'Clear' }).click();
   await page.getByRole('option', { name: 'Third' }).click();
   await expect(link).toHaveText('ideas');
   await expect(link.locator('b')).toHaveText('ideas');

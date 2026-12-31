@@ -24,6 +24,18 @@
         (input)="setQuery(queryInput.value)"
         (keydown)="handleKeyDown($event)"
       />
+      @if (query() !== '') {
+        <button
+          type="button"
+          class="icon-button"
+          title="Clear"
+          aria-label="Clear"
+          (mousedown)="$event.preventDefault()"
+          (click)="clearQuery()"
+        >
+          <app-icon name="close" />
+        </button>
+      }
     </div>
 
     <!-- The field keeps the focus, so that the keyboard works after a click too. -->

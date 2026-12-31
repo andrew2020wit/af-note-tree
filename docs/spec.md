@@ -634,8 +634,10 @@ Any text of a node can lead to another note of the same book. A link leads to th
 place in it. Links between books are not possible.
 
 **Making a link.** Ctrl+K, or the menu, opens a window with the notes of the book in the order of the tree,
-without the current one. Typing leaves only the notes with this text in their names. Enter or a click makes
-the link, Escape or a click outside changes nothing.
+without the current one. Its field filters them: only the notes with this text in their names stay. At
+first the field has the text selected in the note, because it is often the name of the note, and typing
+replaces it. A button clears the field. Enter or a click makes the link, Escape or a click outside changes
+nothing.
 
 - The window opens for selected text of one node that has more than spaces. Without a selection it changes
   the note of the link at the cursor, and at first this note is selected in the list.

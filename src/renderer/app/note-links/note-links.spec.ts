@@ -53,6 +53,11 @@ describe('NoteLinks', () => {
     note.execute((state) => selectText(state, 4, 7));
     noteLinks.startChoosing(note);
     expect(noteLinks.isChoosing()).toBe(true);
+    expect(noteLinks.query()).toBe('two');
+    expect(getNames()).toEqual([]);
+    expect(noteLinks.selectedIndex()).toBe(-1);
+
+    noteLinks.setQuery('');
     expect(getNames()).toEqual(['b', 'bc', 'd']);
 
     noteLinks.moveSelection(8);
@@ -66,10 +71,21 @@ describe('NoteLinks', () => {
     expect(noteLinks.isChoosing()).toBe(false);
     expect(describeState(note.state())).toEqual(['One |<a href="bc">two</a>|']);
 
-    // The same question starts from the note that the link leads to.
+    // Without a selection the question starts from the note that the link leads to.
+    note.execute((state) => selectText(state, 5, 5));
     noteLinks.startChoosing(note);
     expect(noteLinks.query()).toBe('');
     expect(noteLinks.selectedIndex()).toBe(1);
+  });
+
+  it('finds notes by the selected text at once', () => {
+    const note = libraryFixture.open('a');
+    note.typeText('See BC here', 11, 11);
+    note.execute((state) => selectText(state, 3, 7));
+    noteLinks.startChoosing(note);
+
+    expect(noteLinks.query()).toBe('BC');
+    expect(getNames()).toEqual(['bc']);
   });
 
   it('forgets the question when the text changes', () => {

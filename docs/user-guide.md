@@ -200,7 +200,8 @@ all their text changes. If nothing is selected, Ctrl+B chooses how the text that
 A text in a note can lead to another note of the same book.
 
 1. Select the text and press Ctrl+K, or choose “Link to a note…” in the menu of the right mouse button.
-2. Type a part of the name of the note, or find it in the list with Up and Down.
+2. The list shows notes with the selected text in their names. To find another one, type a part of its
+   name, or clear the field with the button × and choose with Up and Down.
 3. Press Enter or click the note.
 
 Links are underlined. Point at a link to see the name of its note.

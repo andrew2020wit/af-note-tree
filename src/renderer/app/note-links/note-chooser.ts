@@ -63,7 +63,11 @@ export class NoteChooser {
         ?.scrollIntoView({ block: 'nearest' });
     });
 
-    afterRenderEffect(() => this.queryInput()?.nativeElement.focus());
+    // The selected text of the note is replaced by typing.
+    afterRenderEffect(() => {
+      this.queryInput()?.nativeElement.focus();
+      this.queryInput()?.nativeElement.select();
+    });
   }
 
   protected getResultId(index: number): string {
@@ -77,6 +81,11 @@ export class NoteChooser {
 
   protected setQuery(query: string): void {
     this.noteLinks.setQuery(query);
+  }
+
+  protected clearQuery(): void {
+    this.noteLinks.setQuery('');
+    this.queryInput()?.nativeElement.focus();
   }
 
   protected handleKeyDown(event: KeyboardEvent): void {
