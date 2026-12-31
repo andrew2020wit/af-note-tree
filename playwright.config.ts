@@ -9,7 +9,8 @@ export default defineConfig({
   // All windows on a virtual screen of Linux share the focus: a new one takes it from the others, and
   // that cancels a drag.
   workers: process.platform === 'linux' ? 1 : 4,
-  timeout: 30_000,
+  // The first starts of a new program take about 20 seconds on the computers of GitHub with macOS.
+  timeout: process.platform === 'darwin' ? 90_000 : 30_000,
   expect: { timeout: 7000 },
   reporter: 'list',
 });
